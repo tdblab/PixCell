@@ -2,7 +2,7 @@
 
 **View microscope images in 2D and 3D, right in your web browser.** Drop a file onto the page and it appears within seconds. Nothing to install, and your images never leave your computer.
 
-**Open PixCell:** `https://<your-github-name>.github.io/PixCell/` · **Manual:** `manual.html`
+**Open PixCell:** `https:tirthadasbanerjee.com/PixCell/` · **Manual:** `manual.html`
 
 ![PixCell](docs/jpg/3d_shaded.jpg)
 
