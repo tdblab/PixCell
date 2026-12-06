@@ -1,0 +1,21 @@
+{
+  "name": "pixcell",
+  "version": "1.0.0",
+  "description": "PixCell: view microscope images in 2D and 3D in your web browser",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Tirtha Das Banerjee",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "fzstd": "^0.1.1",
+    "mp4-muxer": "^5.2.2",
+    "preact": "^11.3.0",
+    "webm-muxer": "^5.1.4"
+  },
+  "type": "module"
+}
