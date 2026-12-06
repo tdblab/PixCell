@@ -2,7 +2,7 @@
 
 **View microscope images in 2D and 3D, right in your web browser.** Drop a file onto the page and it appears within seconds. Nothing to install, and your images never leave your computer.
 
-**Open PixCell:** `https:tirthadasbanerjee.com/PixCell/` · **Manual:** `manual.html`
+**Open PixCell:** `https://tirthadasbanerjee.com/PixCell/` · **Manual:** `manual.html`
 
 ![PixCell](docs/jpg/3d_shaded.jpg)
 
@@ -38,7 +38,7 @@ OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI and LSM; Nikon ND2; Leica LIF
 1. Create a repository named `PixCell` on GitHub.
 2. Upload `index.html` and `manual.html` (from the `dist` folder) to the top level of the repository. Optionally also upload the source (`src`, `docs`, the build scripts) and this README.
 3. In the repository, open **Settings > Pages**. Under **Build and deployment**, choose **Deploy from a branch**, pick the `main` branch and the `/ (root)` folder, and click **Save**.
-4. After a minute or two, PixCell is live at `https://<your-github-name>.github.io/PixCell/`.
+4. After a minute or two, PixCell is live at `https://tirthadasbanerjee.com//PixCell/`.
 
 `index.html` is completely self-contained and also works when opened straight from a computer (double-click it), without internet.
 
