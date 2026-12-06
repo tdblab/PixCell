@@ -35,6 +35,7 @@ export class Viewer {
     }
     this.cam = new Camera(); this.cam.preset('34');
     this.mode = '2d'; this.view = { scale: 1, offX: 0, offY: 0 };
+    this.rot2d = { a: 0, fx: 1, fy: 1 };   // 2D: turn (radians, clockwise) and mirror flips, about the image center
     this.chans = []; this.opts = { bg: 'black', smooth: true, blend: 'add', mode3d: 0, quality: 'balanced', zScale: 1, brightness: 1, box: true, ortho: false, clipMin: [0, 0, 0], clipMax: [1, 1, 1], scalebar: true };
     this.insets = { top: 0, right: 0, bottom: 0, left: 0 };
     this.cursor = [0.5, 0.5, 0.5]; this.tool = null; this.measures = []; this.measureDraft = null;
@@ -51,7 +52,7 @@ export class Viewer {
 
   // ------------------------------------------------------------------ data
   setImageInfo(info) {   // { W, H, Z, phys: [x, y, z] µm per pixel of the full image, f2 }
-    this.info = info; this.fit(); this.cursor = [0.5, 0.5, (info.Z > 1 ? 0.5 : 0.5)];
+    this.info = info; this.rot2d = { a: 0, fx: 1, fy: 1 }; if (this.cb.onRot) this.cb.onRot({ ...this.rot2d }); this.fit(); this.cursor = [0.5, 0.5, (info.Z > 1 ? 0.5 : 0.5)];
   }
   setPlanes(planes, W, H) {
     if (this.ctx) this.v2.setPlanes(planes, W, H); else this.cpuR.setPlanes(planes, W, H);
@@ -98,9 +99,9 @@ export class Viewer {
   }
   fit() {
     if (!this.info) return;
-    const r = this.innerRect(), iw = this.pW || this.info.W, ih = this.pH || this.info.H;
-    const s = Math.min(r.w / iw, r.h / ih) * 0.96;
-    this.view = { scale: s, offX: r.x + (r.w - iw * s) / 2, offY: r.y + (r.h - ih * s) / 2 };
+    const r = this.innerRect(), iw = this.pW || this.info.W, ih = this.pH || this.info.H, [bw, bh] = this.rotBox(iw, ih);
+    const s = Math.min(r.w / bw, r.h / bh) * 0.96;
+    this.view = { scale: s, offX: r.x + r.w / 2 - iw * s / 2, offY: r.y + r.h / 2 - ih * s / 2 };
     this.autoFit = true;
     this.cam.dist = this.fitDist(); this.cam.pan = [0, 0];
     this.invalidate(); this.drawOverlay();
@@ -130,7 +131,7 @@ export class Viewer {
   glOpts() {
     const o = this.opts;
     return { bg: BG[o.bg] || BG.black, smooth: o.smooth, blend: o.blend, mode: o.mode3d, zScale: o.zScale, brightness: o.brightness, box: o.box, cut: o.cut,
-      clipMin: o.clipMin, clipMax: o.clipMax, phys: this.vphys || [1, 1, 1] };
+      clipMin: o.clipMin, clipMax: o.clipMax, phys: this.vphys || [1, 1, 1], rot: this.rot2d };
   }
 
   render(now = performance.now()) {
@@ -283,8 +284,8 @@ export class Viewer {
     if (this.mode === '2d') {
       const all = this.measureDraft ? [...this.measures, this.measureDraft] : this.measures;
       for (const m of all) {
-        const s = this.view.scale * (forExport ? this.exportScale || 1 : 1), ox = forExport ? this.exportOff[0] : this.view.offX, oy = forExport ? this.exportOff[1] : this.view.offY;
-        const a = [ox + m.a[0] * s, oy + m.a[1] * s], b = [ox + m.b[0] * s, oy + m.b[1] * s];
+        const vw = forExport ? { scale: this.view.scale * (this.exportScale || 1), offX: this.exportOff[0], offY: this.exportOff[1] } : this.view;
+        const a = this.scrXY(m.a, vw), b = this.scrXY(m.b, vw);
         ctx.strokeStyle = '#3EE6E0'; ctx.lineWidth = 2 * k; ctx.setLineDash([]);
         ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
         for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p[0], p[1], 4 * k, 0, 7); ctx.fillStyle = '#3EE6E0'; ctx.fill(); }
@@ -350,7 +351,7 @@ export class Viewer {
     let rgba;
     let view2d = this.view;
     if (this.mode === '2d') {
-      if (native) view2d = { scale: 1, offX: 0, offY: 0 };
+      if (native) { const iw = this.pW, ih = this.pH, [bw] = this.rotBox(iw, ih), s = W / bw; view2d = { scale: s, offX: W / 2 - iw * s / 2, offY: H / 2 - ih * s / 2 }; }
       else { const r = this.innerRect(), s = W / r.w; view2d = { scale: this.view.scale * s, offX: (this.view.offX - r.x) * s, offY: (this.view.offY - r.y) * s }; }
       this.exportScale = view2d.scale / this.view.scale; this.exportOff = [view2d.offX, view2d.offY];
     }
@@ -415,14 +416,42 @@ export class Viewer {
     window.addEventListener('resize', () => { this.resize(); this.drawOverlay(); });
   }
   xy(e) { const r = this.overlay.getBoundingClientRect(); return [(e.clientX - r.left) * this.dpr, (e.clientY - r.top) * this.dpr]; }
-  imgXY(p) { return [(p[0] - this.view.offX) / this.view.scale, (p[1] - this.view.offY) / this.view.scale]; }
+  // screen point (device pixels) to image pixel, and back, including the 2D turn and flips
+  imgXY(p, v = this.view) {
+    const iw = this.pW || 1, ih = this.pH || 1, { a, fx, fy } = this.rot2d, c = Math.cos(a), s = Math.sin(a);
+    const dx = (p[0] - (v.offX + iw * v.scale / 2)) / v.scale, dy = (p[1] - (v.offY + ih * v.scale / 2)) / v.scale;
+    return [(c * dx + s * dy) * fx + iw / 2, (-s * dx + c * dy) * fy + ih / 2];
+  }
+  scrXY(q, v = this.view) {
+    const iw = this.pW || 1, ih = this.pH || 1, { a, fx, fy } = this.rot2d, c = Math.cos(a), s = Math.sin(a);
+    const x = (q[0] - iw / 2) * fx, y = (q[1] - ih / 2) * fy;
+    return [v.offX + iw * v.scale / 2 + (c * x - s * y) * v.scale, v.offY + ih * v.scale / 2 + (s * x + c * y) * v.scale];
+  }
+  // size of the image's bounding box once turned
+  rotBox(iw, ih) { const c = Math.abs(Math.cos(this.rot2d.a)), s = Math.abs(Math.sin(this.rot2d.a)); return [iw * c + ih * s, iw * s + ih * c]; }
+  // change the 2D turn / flips, keeping the point under 'pivot' (default: middle of the free screen area) in place
+  setRot2D(r, pivot = null, refit = true) {
+    const R = this.innerRect(), pc = pivot || [R.x + R.w / 2, R.y + R.h / 2], q = this.imgXY(pc);
+    Object.assign(this.rot2d, r);
+    let a = this.rot2d.a % (2 * Math.PI); if (a > Math.PI) a -= 2 * Math.PI; if (a <= -Math.PI) a += 2 * Math.PI;
+    if (Math.abs(a) < 1e-9) a = 0;
+    this.rot2d.a = a;
+    if (this.autoFit && refit) this.fit();
+    else { const p2 = this.scrXY(q); this.view = { ...this.view, offX: this.view.offX + pc[0] - p2[0], offY: this.view.offY + pc[1] - p2[1] }; }
+    this.invalidate(); this.drawOverlay();
+    if (this.cb.onRot) this.cb.onRot({ ...this.rot2d });
+  }
+  rotate2D(deg) { this.setRot2D({ a: this.rot2d.a + deg * Math.PI / 180 }); }
+  // mirror what is on screen left-right ('h') or up-down ('v')
+  flip2D(axis) { const r = this.rot2d; this.setRot2D(axis === 'h' ? { a: -r.a, fx: -r.fx } : { a: -r.a, fy: -r.fy }); }
+  resetRot2D() { this.setRot2D({ a: 0, fx: 1, fy: 1 }); }
 
   onDown(e) {
     this.overlay.setPointerCapture(e.pointerId);
     const p = this.xy(e);
     this.pointers.set(e.pointerId, p);
-    this.dragStart = { p, button: e.button, shift: e.shiftKey || e.button === 2 || e.button === 1, moved: false };
-    if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
+    this.dragStart = { p, button: e.button, shift: e.shiftKey || e.button === 2 || e.button === 1, turn: e.shiftKey && this.mode === '2d' && this.tool !== 'ruler', moved: false };
+    if (this.pointers.size === 2) { const [a, b] = [...this.pointers.values()]; this.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }; }
     if (this.mode === 'slices') this.sliceClick(p);
     this.interactUntil = performance.now() + 150; this.dirty = true;
   }
@@ -437,11 +466,22 @@ export class Viewer {
     if (this.pointers.size === 2 && this.pinch) {
       const [a, b] = [...this.pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const f = d / Math.max(1, this.pinch.d);
-      if (this.mode === '2d') { this.zoomAt(c, f); this.view.offX += c[0] - this.pinch.c[0]; this.view.offY += c[1] - this.pinch.c[1]; }
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      if (this.mode === '2d') {
+        this.zoomAt(c, f); this.view.offX += c[0] - this.pinch.c[0]; this.view.offY += c[1] - this.pinch.c[1];
+        let da = ang - this.pinch.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+        if (Math.abs(da) > 1e-4) this.setRot2D({ a: this.rot2d.a + da }, c, false);   // two-finger twist turns the image
+      }
       else if (this.mode === '3d') { this.cam.zoom(1 / f); this.panCam(c[0] - this.pinch.c[0], c[1] - this.pinch.c[1]); }
-      this.pinch = { d, c };
+      this.pinch = { d, c, ang };
     } else if (this.mode === '2d') {
       if (this.tool === 'ruler') { if (this.measureDraft) { this.measureDraft.b = this.imgXY(p); } }
+      else if (this.dragStart.turn) {   // Shift + drag: turn the image around the middle of the view
+        const R = this.innerRect(), pc = [R.x + R.w / 2, R.y + R.h / 2];
+        let da = Math.atan2(p[1] - pc[1], p[0] - pc[0]) - Math.atan2(prev[1] - pc[1], prev[0] - pc[0]);
+        if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+        this.autoFit = false; this.setRot2D({ a: this.rot2d.a + da }, pc, false);
+      }
       else { this.view.offX += dx; this.view.offY += dy; this.autoFit = false; }
     } else if (this.mode === '3d') {
       if (this.dragStart.shift) this.panCam(dx, dy);

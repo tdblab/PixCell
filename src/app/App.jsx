@@ -31,6 +31,7 @@ export function App() {
   const [hover, setHover] = useState(null);
   const [toast, setToast] = useState(null);
   const [drag, setDrag] = useState(false);
+  const [rot, setRot] = useState({ a: 0, fx: 1, fy: 1 });   // 2D turn and flips (mirrors the viewer)
   const [picker, setPicker] = useState(null);
   const [menu, setMenu] = useState(false);
   const [info, setInfo] = useState(null);
@@ -45,7 +46,7 @@ export function App() {
   // ------------------------------------------------------------------ viewer
   useEffect(() => {
     const v = new Viewer(canvasRef.current, overlayRef.current, {
-      onHover: (h) => setHover(h), onCursor: (c) => setCursor([...c]), onMeasure: (m) => setMeasures(m.length),
+      onHover: (h) => setHover(h), onCursor: (c) => setCursor([...c]), onMeasure: (m) => setMeasures(m.length), onRot: (r) => setRot(r),
       onContextLost: () => say('The graphics card was reset by the system. Reload the page to continue.', 'error'),
     });
     viewer.current = v;
@@ -183,6 +184,7 @@ export function App() {
       if (!info) return;
       if (k === '1') setMode('2d'); else if (k === '2') setMode('slices'); else if (k === '3') setMode('3d');
       else if (k === 'f') viewer.current.fit();
+      else if (k === 'r' && mode === '2d') viewer.current.rotate2D(e.shiftKey ? -90 : 90);
       else if (k === '+' || k === '=') viewer.current.zoomBy(1.25); else if (k === '-') viewer.current.zoomBy(0.8);
       else if (k === 'p' && info.Z > 1) setMip((m) => !m);
       else if (k === 'm' && mode === '2d') setTool(tool === 'ruler' ? null : 'ruler');
@@ -240,7 +242,7 @@ export function App() {
           <div class="tabs"><Seg value={tab} onChange={setTab} options={[['channels', 'Channels'], ['view', 'View'], ['info', 'Info']]} /></div>
           <div class="scroll">
             {tab === 'channels' && <ChannelsTab chans={chans} mode={mode} opts={opts} update={updateChan} setChans={setChans} picker={picker} setPicker={setPicker} autoFor={(c, i) => (mode === '2d' && !mip && info.Z > 1 && viewer.current.planeData ? autoLevels(histOf(viewer.current.planeData[i])) : autoLevels(c.hist))} />}
-            {tab === 'view' && <ViewTab mode={mode} opts={opts} setOpts={setOpts} detail={detail} setDetail={(d) => { setDetail(d); if (active) activate(active.id, active.si, active.t, d); }} viewer={viewer} info={info} />}
+            {tab === 'view' && <ViewTab mode={mode} opts={opts} setOpts={setOpts} detail={detail} setDetail={(d) => { setDetail(d); if (active) activate(active.id, active.si, active.t, d); }} viewer={viewer} info={info} rot={rot} />}
             {tab === 'info' && <InfoTab info={info} engine={engine} />}
           </div>
           <div class="pfoot"><Credit engine={engine} /></div>
@@ -259,6 +261,7 @@ export function App() {
           {info.T > 1 && <div class="zbar"><span class="lbl">T</span><input type="range" class="zr" min={0} max={info.T - 1} value={active.t} onChange={(e) => activate(active.id, active.si, +e.currentTarget.value)} /><span class="num zl">{active.t + 1} / {info.T}</span><Q k="time" side="right" /></div>}
           <div class="tools">
             <button class="ib" title="Fit (F)" onClick={() => viewer.current.fit()}><Icon n="fit" /></button>
+            {mode === '2d' && <button class="ib" title="Turn right 90° (R). Shift + R turns left. Shift + drag turns freely." onClick={() => viewer.current.rotate2D(90)}><Icon n="rotr" /></button>}
             {mode === '2d' && <button class={'ib' + (tool === 'ruler' ? ' on' : '')} title="Measure distance (M)" onClick={() => setTool(tool === 'ruler' ? null : 'ruler')}><Icon n="ruler" /></button>}
             {mode === '2d' && measures > 0 && <button class="ib" title="Clear measurements" onClick={() => { viewer.current.clearMeasures(); setMeasures(0); }}><Icon n="trash" /></button>}
             <button class={'ib' + (opts.scalebar ? ' on' : '')} title="Scale bar (B)" onClick={() => setOpts({ scalebar: !opts.scalebar })}><Icon n="scalebar" /></button>
@@ -369,13 +372,21 @@ function ChannelsTab({ chans, mode, opts, update, setChans, picker, setPicker, a
   );
 }
 
-function ViewTab({ mode, opts, setOpts, detail, setDetail, viewer, info }) {
+function ViewTab({ mode, opts, setOpts, detail, setDetail, viewer, info, rot }) {
   return (
     <div class="viewtab">
       <Row label="Background" k="bg"><Seg small value={opts.bg} onChange={(v) => setOpts({ bg: v })} options={[['black', 'Black'], ['gray', 'Grey'], ['white', 'White']]} /></Row>
       {mode === '2d' && <>
         <Row label="Smooth pixels" k="smooth"><Toggle on={opts.smooth} onChange={(v) => setOpts({ smooth: v })} /></Row>
         <Row label="Mix channels" k="blend2d"><Seg small value={opts.blend} onChange={(v) => setOpts({ blend: v })} options={[['add', 'Add'], ['max', 'Brightest']]} /></Row>
+        <Row label="Turn" k="rotate"><Slider value={Math.round(rot.a * 180 / Math.PI)} min={-180} max={180} step={1} fmt={(v) => `${v}°`} onChange={(v) => viewer.current.setRot2D({ a: v * Math.PI / 180 })} /></Row>
+        <div class="rotbtns">
+          <button class="btn ghost xs" title="Turn left 90° (Shift + R)" onClick={() => viewer.current.rotate2D(-90)}><Icon n="rotl" size={14} /> 90°</button>
+          <button class="btn ghost xs" title="Turn right 90° (R)" onClick={() => viewer.current.rotate2D(90)}><Icon n="rotr" size={14} /> 90°</button>
+          <button class={'btn ghost xs' + (rot.fx < 0 ? ' on' : '')} title="Mirror left to right" onClick={() => viewer.current.flip2D('h')}><Icon n="fliph" size={14} /> Flip</button>
+          <button class={'btn ghost xs' + (rot.fy < 0 ? ' on' : '')} title="Mirror top to bottom" onClick={() => viewer.current.flip2D('v')}><Icon n="flipv" size={14} /> Flip</button>
+          <button class="btn ghost xs" title="Back to the original orientation" disabled={!rot.a && rot.fx > 0 && rot.fy > 0} onClick={() => viewer.current.resetRot2D()}>Reset</button>
+        </div>
       </>}
       {(mode === '3d' || mode === 'slices') && <>
         {mode === '3d' && <>
@@ -433,7 +444,7 @@ function Readout({ hover, info, chans, z, mode, cursor, viewer }) {
     const p = cursor.map((c, k) => (k === 0 ? c * info.W : k === 1 ? c * info.H : c * info.Z));
     return <div class="readout glass num">x {Math.floor(p[0])} · y {Math.floor(p[1])} · z {Math.min(info.Z, Math.floor(p[2]) + 1)}/{info.Z}{info.calibrated ? `  |  ${fmtUm(p[0] * info.phys[0])}, ${fmtUm(p[1] * info.phys[1])}, ${fmtUm(p[2] * info.phys[2])}` : ''}</div>;
   }
-  if (mode !== '2d' || !hover) return <div class="readout glass num dim">{mode === '3d' ? 'Drag to turn · scroll to zoom · right-drag to move' : 'Point at the image to see values'}</div>;
+  if (mode !== '2d' || !hover) return <div class="readout glass num dim">{mode === '3d' ? 'Drag to turn · scroll to zoom · right-drag to move' : 'Point at the image to see values · Shift + drag to turn'}</div>;
   const f = info.W / (v.pW || info.W), x = hover.x * f, y = hover.y * f;
   return (
     <div class="readout glass num">
@@ -453,7 +464,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
   const [legend, setLegend] = useState(false);
   const [busy, setBusy] = useState(null);
   const dims = useMemo(() => {
-    if (size === 'native' && mode === '2d') { const k = Math.min(1, 7680 / Math.max(v.pW, v.pH)); return [Math.round(v.pW * k), Math.round(v.pH * k)]; }
+    if (size === 'native' && mode === '2d') { const [bw, bh] = v.rotBox(v.pW, v.pH), k = Math.min(1, 7680 / Math.max(bw, bh)); return [Math.round(bw * k), Math.round(bh * k)]; }
     const w = { screen: cw, x2: cw * 2, '4k': 3840, '8k': 7680 }[size] || cw;
     const W = Math.min(7680, Math.round(w)); return [W, Math.round(W * chh / cw)];
   }, [size, mode]);
@@ -469,7 +480,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
       else if (fmt === 'jpg') blob = await canvasToBlob(cv, 'image/jpeg', jq);
       else {
         const px = cv.getContext('2d').getImageData(0, 0, W, H).data;
-        const umpp = info.calibrated && mode === '2d' && size === 'native' ? v.umPerPixel2D() : null;
+        const umpp = info.calibrated && mode === '2d' && size === 'native' ? v.umPerPixel2D() * v.rotBox(v.pW, v.pH)[0] / W : null;
         blob = fmt === 'tif' ? encodeTIFF(px, W, H, { pixelUm: umpp, description: `PixCell ${mode} view of ${info.name}` }) : encodeBMP(px, W, H);
       }
       download(blob, `${stem(info.name)}_${mode}_${W}x${H}.${fmt}`);

@@ -13,12 +13,15 @@ uniform vec2 uFrag0;       // tile origin in full-target pixels (GL convention, 
 uniform float uFullH;      // full target height
 uniform vec3 uBg;
 uniform float uMaxBlend;   // 0 = add channels, 1 = brightest channel wins
+uniform vec2 uRot;         // cos and sin of the rotation (turns about the image center)
+uniform vec2 uFlip;        // 1 or -1: mirror left-right (x) and up-down (y), before turning
 ${GLSL_CHANNEL}
 out vec4 outColor;
 void main() {
   vec2 fc = gl_FragCoord.xy + uFrag0;
   vec2 scr = vec2(fc.x, uFullH - fc.y);             // top-left origin
-  vec2 img = (scr - uOffset) / uScale;              // image pixel coordinates
+  vec2 d = (scr - (uOffset + uSize * uScale * 0.5)) / uScale;   // from the image center, in image pixels
+  vec2 img = vec2(uRot.x * d.x + uRot.y * d.y, -uRot.y * d.x + uRot.x * d.y) * uFlip + uSize * 0.5;   // image pixel coordinates
   if (img.x < 0.0 || img.y < 0.0 || img.x > uSize.x || img.y > uSize.y) { outColor = vec4(uBg, 1.0); return; }
   vec2 uv = img / uSize;
   vec3 acc = vec3(0.0);
@@ -92,6 +95,8 @@ export class View2D {
     gl.uniform1f(u.uFullH, tile.fullH);
     gl.uniform3fv(u.uBg, opts.bg || [0, 0, 0]);
     gl.uniform1f(u.uMaxBlend, opts.blend === 'max' ? 1 : 0);
+    const r = opts.rot || { a: 0, fx: 1, fy: 1 };
+    gl.uniform2f(u.uRot, Math.cos(r.a), Math.sin(r.a)); gl.uniform2f(u.uFlip, r.fx, r.fy);
     setChannelUniforms(gl, u, chans.slice(0, this.C), lutIndex);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

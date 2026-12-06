@@ -245,3 +245,9 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
 .homebtn:hover .wm { color: #fff; }
 .homebtn:hover { filter: brightness(1.15); }
 .homebtn:focus-visible { outline: 2px solid #3EE6E0; outline-offset: 3px; }
+
+/* 2D turn and flip buttons (View tab) */
+.rotbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 6px; }
+.rotbtns .btn { gap: 5px; }
+.rotbtns .btn.on { border-color: var(--cyan); color: var(--cyan); }
+.rotbtns .btn:disabled { opacity: 0.4; cursor: default; }

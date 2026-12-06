@@ -73,6 +73,7 @@ export const TIPS = {
   plane: 'Moves through the Z-stack, one depth (optical section) at a time. Keyboard: up and down arrows.',
   mip: 'Max projection: each pixel shows its brightest value through all planes, so the whole stack appears in one picture. Turn it off to step through single planes.',
   time: 'Moves through the time points of a time-lapse.',
+  rotate: 'Turns the 2D image by any angle around the middle of the view. You can also hold Shift and drag on the image, press R (Shift + R turns the other way), or twist with two fingers on a touch screen. The buttons below turn it a quarter turn, Flip mirrors what you see left to right or top to bottom, and Reset goes back to the original. Saved pictures and videos keep the turn, and measurements and pixel values stay correct.',
   smooth: 'Smooth pixels when you zoom in close. Turn it off to see the true square pixels of the camera.',
   blend2d: 'How channels are combined. Add mixes them like light (green + magenta looks white where both are present). Brightest shows only the strongest channel at each pixel.',
   bg: 'Background color behind the image. White can look better in printed figures for 3D and slice views.',
@@ -128,7 +129,7 @@ export const MANUAL = [
     { tip: 'Every setting has a small ? next to it. Point at it (or tap it) to see what the setting does.' },
   ] },
   { id: 'view2d', title: 'Looking at an image in 2D', blocks: [
-    { list: ['**Zoom:** scroll the mouse wheel, pinch on a touch screen, or use + and −. Zoom is centered on the mouse.', '**Move around:** drag the image.', '**Fit:** double-click the image or press F.', '**Planes:** for a Z-stack, the slider at the bottom moves through the planes; **Max** shows the maximum projection of all planes.', '**Values:** the bottom-left corner shows the pixel position and the raw value of every channel under the mouse.'] },
+    { list: ['**Zoom:** scroll the mouse wheel, pinch on a touch screen, or use + and −. Zoom is centered on the mouse.', '**Move around:** drag the image.', '**Turn and flip:** click the turn button in the bottom bar (or press **R**) for a quarter turn, hold **Shift** and drag to turn by any angle, or use **Turn** and **Flip** in the View tab. Saved pictures and videos keep the turn, and measurements stay correct.', '**Fit:** double-click the image or press F.', '**Planes:** for a Z-stack, the slider at the bottom moves through the planes; **Max** shows the maximum projection of all planes.', '**Values:** the bottom-left corner shows the pixel position and the raw value of every channel under the mouse.'] },
     { p: 'Zoomed out, PixCell smooths the picture properly, so large images do not look grainy. Zoomed in close, it shows smooth pixels; switch off **Smooth pixels** in the View tab to see the true square camera pixels.' },
   ] },
   { id: 'channels', title: 'Channels, colors and contrast', blocks: [
@@ -180,7 +181,7 @@ export const MANUAL = [
     { p: 'PixCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
   ] },
   { id: 'keys', title: 'Keyboard and touch shortcuts', blocks: [
-    { list: ['**1, 2, 3:** 2D, Slices, 3D.', '**F** or double-click: fit.  **+ / −:** zoom.', '**Up / Down arrows:** previous / next plane.  **P:** max projection on or off.', '**M:** ruler.  **B:** scale bar.  **S:** save picture.  **V:** video.', '**H** or **?:** this help.  **Esc:** close a window.', 'Touch: one finger turns or moves, two fingers pinch to zoom.'] },
+    { list: ['**1, 2, 3:** 2D, Slices, 3D.', '**F** or double-click: fit.  **+ / −:** zoom.', '**Up / Down arrows:** previous / next plane.  **P:** max projection on or off.', '**M:** ruler.  **B:** scale bar.  **S:** save picture.  **V:** video.', '**R:** turn the 2D image right 90° (**Shift + R:** left).  **Shift + drag:** turn it freely.  **Two-finger twist** on a touch screen also turns it.', '**H** or **?:** this help.  **Esc:** close a window.', 'Touch: one finger turns or moves, two fingers pinch to zoom.'] },
   ] },
   { id: 'compat', title: 'Works everywhere', blocks: [
     { p: 'PixCell is a single web page. It runs in any recent Chrome, Edge, Firefox or Safari on Windows, macOS, Linux, ChromeOS, iPad and Android tablets. It uses the graphics card through WebGL2, which every major card supports (NVIDIA, AMD, Intel, Apple). When no graphics card is available, it switches to a processor-only renderer: 2D and slices work normally, and 3D shows a maximum intensity projection.' },

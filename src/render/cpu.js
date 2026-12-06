@@ -35,10 +35,13 @@ export class CpuRenderer {
     const level = Math.max(0, Math.min(this.pyr[0].length - 1, Math.floor(Math.log2(1 / view.scale))));
     const bg = (opts.bg || [0, 0, 0]).map((v) => v * 255);
     const nearest = !opts.smooth && view.scale > 1;
+    const R = opts.rot || { a: 0, fx: 1, fy: 1 }, cs = Math.cos(R.a), sn = Math.sin(R.a);
+    const cx = view.offX + this.W * view.scale / 2, cy = view.offY + this.H * view.scale / 2;
     for (let y = 0; y < OH; y++) {
-      const iy = (y + 0.5 - view.offY) / view.scale;
+      const dy = (y + 0.5 - cy) / view.scale;
       for (let x = 0; x < OW; x++) {
-        const ix = (x + 0.5 - view.offX) / view.scale, o = (y * OW + x) * 4;
+        const dx = (x + 0.5 - cx) / view.scale, o = (y * OW + x) * 4;
+        const ix = (cs * dx + sn * dy) * R.fx + this.W / 2, iy = (-sn * dx + cs * dy) * R.fy + this.H / 2;
         if (ix < 0 || iy < 0 || ix >= this.W || iy >= this.H) { data[o] = bg[0]; data[o + 1] = bg[1]; data[o + 2] = bg[2]; data[o + 3] = 255; continue; }
         let r = 0, g = 0, b = 0;
         for (let c = 0; c < tabs.length; c++) {
