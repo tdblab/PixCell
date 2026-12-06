@@ -97,7 +97,8 @@ export function App() {
     const s = file.series[si];
     setLoading({ frac: 0, text: `Reading ${file.name}` }); setMenu(false);
     try {
-      const loaded = file.demo ? data.current.demoLoaded : await loadSeries(file, si, t, { detail: det, caps: viewer.current.ctx && viewer.current.ctx.caps, onProgress: (frac, text) => setLoading({ frac, text }) });
+      const caps = viewer.current.ctx && viewer.current.ctx.caps;
+      let scale = 1, loaded = file.demo ? data.current.demoLoaded : await loadSeries(file, si, t, { detail: det, caps, onProgress: (frac, text) => setLoading({ frac, text }) });
       data.current.loaded = loaded; data.current.cache = new Map(); data.current.file = file; data.current.si = si; data.current.t = t;
       const ph = s.physical || {}, calibrated = ph.x > 0;
       const px = calibrated ? ph.x : 1, py = ph.y > 0 ? ph.y : px, pz = ph.z > 0 ? ph.z : px;
@@ -106,16 +107,28 @@ export function App() {
       const ch = defaultChannels(file, s, loaded);
       const v = viewer.current;
       v.setImageInfo(inf);
-      const { fxy, fz } = loaded.factors;
-      v.setVolumes(loaded.channels.map((c) => c.vol), loaded.vdims, [px * fxy, py * fxy, pz * fz]);
+      let { fxy, fz } = loaded.factors;
+      let ok = v.setVolumes(loaded.channels.map((c) => c.vol), loaded.vdims, [px * fxy, py * fxy, pz * fz]);
+      // the graphics card refused the 3D volume (not enough graphics memory): load a lighter 3D version and try again
+      while (!ok && !file.demo && scale > 0.02) {
+        scale /= 3;
+        setLoading({ frac: 0, text: 'Your graphics card needs a lighter 3D version. Loading it' });
+        loaded = await loadSeries(file, si, t, { detail: det, caps, scale, onProgress: (frac, text) => setLoading({ frac, text }) });
+        data.current.loaded = loaded;
+        ok = v.setVolumes(loaded.channels.map((c) => c.vol), loaded.vdims, [px * loaded.factors.fxy, py * loaded.factors.fxy, pz * loaded.factors.fz]);
+        inf.vdims = loaded.vdims; inf.factors = loaded.factors; inf.pdims = loaded.pdims;
+      }
       v.setPlanes(loaded.channels.map((c) => c.mip), loaded.pdims[0], loaded.pdims[1]);
       v.setChannels(ch); setChansState(ch);
       setInfo(inf); setActive({ id, si, t }); setZ(Math.floor(s.sizeZ / 2)); setMip(true);
-      const m = s.sizeZ >= 8 ? '3d' : '2d';
+      const m = s.sizeZ >= 8 && ok ? '3d' : '2d';
       if (m === '3d') v.presetView('34');
       setModeState(m); v.setMode(m); v.fit();
       setLoading(null);
-      if (fxy > 1 || fz > 1) say(`3D shows this large image at ${loaded.vdims.join(' × ')} voxels to fit the graphics memory. 2D uses every pixel. Raise Detail in the View tab for more.`);
+      ({ fxy, fz } = loaded.factors);
+      if (!ok) say('Your graphics card could not hold this image in 3D. 2D shows it in full. Try closing other tabs or apps, then open it again.', 'error');
+      else if (scale < 1) say(`Your graphics card did not have room for the full 3D version, so 3D shows ${loaded.vdims.join(' × ')} voxels. 2D uses every pixel.`);
+      else if (fxy > 1 || fz > 1) say(`3D shows this large image at ${loaded.vdims.join(' × ')} voxels to fit the graphics memory. 2D uses every pixel. Raise Detail in the View tab for more.`);
     } catch (e) { setLoading(null); say(e.message === 'cancelled' ? 'Loading cancelled.' : `Could not read ${file.name}: ${e.message}`, 'error'); }
   };
 

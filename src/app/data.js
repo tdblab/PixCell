@@ -31,17 +31,19 @@ export async function openFile(file) {
 }
 
 // Volume budget (voxels per channel) by detail level, adjusted for memory and graphics card
-export function voxelBudget(detail, caps, nChannels) {
-  const base = { standard: 32e6, high: 96e6, ultra: 256e6 }[detail] || 96e6;
+export function voxelBudget(detail, caps, nChannels, scale = 1) {
+  // High stays at or under 60 million voxels (120 MB) per channel: many graphics cards, for example the built-in
+  // graphics of office PCs on Windows, refuse a single block larger than 128 MB and then show an empty volume
+  const base = ({ standard: 24e6, high: 60e6, ultra: 200e6 }[detail] || 60e6) * scale;
   const mem = (navigator.deviceMemory || 8);                 // GB (Chrome / Edge report it; others: assume 8)
   const memCap = (mem * 1e9 * 0.25) / (2 * Math.max(1, nChannels));   // use at most a quarter of the memory
   const soft = caps && caps.software ? 24e6 : Infinity;
-  return Math.max(4e6, Math.min(base, memCap, soft));
+  return Math.max(1e6, Math.min(base, memCap, soft * scale));
 }
 
-export async function loadSeries(file, si, t, { detail, caps, onProgress }) {
+export async function loadSeries(file, si, t, { detail, caps, onProgress, scale = 1 }) {
   const s = file.series[si];
-  const r = await call('load', { id: file.id, si, t, budget: voxelBudget(detail, caps, s.sizeC), maxTex3D: caps ? caps.maxTex3D : 2048, maxTex2D: caps ? caps.maxTex2D : 8192 }, onProgress);
+  const r = await call('load', { id: file.id, si, t, budget: voxelBudget(detail, caps, s.sizeC, scale), maxTex3D: caps ? caps.maxTex3D : 2048, maxTex2D: caps ? caps.maxTex2D : 8192 }, onProgress);
   return r;
 }
 

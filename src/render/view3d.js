@@ -6,7 +6,7 @@ import { mat4 } from './math.js';
 
 function fragSource(n) {
   const samplers = Array.from({ length: n }, (_, i) => `uniform highp sampler3D uVol${i};`).join('\n');
-  const fetchAll = (p, out) => Array.from({ length: n }, (_, i) => `${out}[${i}] = texture(uVol${i}, ${p}).r;`).join(' ');
+  const fetchAll = (p, out) => Array.from({ length: n }, (_, i) => `${out}[${i}] = textureLod(uVol${i}, ${p}, 0.0).r;`).join(' ');
   return `#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -137,10 +137,12 @@ export class View3D {
   }
 
   // vols: Uint16Array per channel, dims [X, Y, Z]
+  // returns false if the graphics card could not hold the volume (then nothing is kept)
   setVolumes(vols, dims) {
     const { gl, caps } = this.ctx;
     for (const t of this.vols) gl.deleteTexture(t);
     this.vols = [];
+    while (gl.getError() !== gl.NO_ERROR) { /* clear old errors */ }
     const fmt = texFormat(gl, caps);
     const [X, Y, Z] = dims;
     for (const data of vols.slice(0, MAX_CH)) {
@@ -156,8 +158,13 @@ export class View3D {
       gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
       this.vols.push(t);
+      if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) {   // out of graphics memory, or the block was refused
+        for (const v of this.vols) gl.deleteTexture(v);
+        this.vols = []; this.dims = dims; return false;
+      }
     }
     this.dims = dims;
+    return true;
   }
 
   // box half extents in world units from physical size; the longest side is 1

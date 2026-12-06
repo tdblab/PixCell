@@ -58,8 +58,9 @@ export class Viewer {
     this.planeData = planes; this.pW = W; this.pH = H; this.has2D = true; this.invalidate();
   }
   setVolumes(vols, dims, physVox) {
-    if (this.ctx) this.v3.setVolumes(vols, dims); else this.cpuR.setVolumes(vols, dims);
-    this.vdims = dims; this.vphys = physVox; this.has3D = true; this.invalidate();
+    const ok = this.ctx ? this.v3.setVolumes(vols, dims) : (this.cpuR.setVolumes(vols, dims), true);
+    this.vdims = dims; this.vphys = physVox; this.has3D = ok; this.invalidate();
+    return ok;
   }
   setChannels(chans) { this.chans = chans; this.invalidate(); }
   setOptions(o) {
