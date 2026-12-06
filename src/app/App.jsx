@@ -194,15 +194,23 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+  // drag and drop: set up once. The overlay shows while a file is held over the page and hides
+  // 250 ms after the last 'dragover' (browsers send one about every 50 ms), so it never flickers.
+  const addFilesRef = useRef(null); addFilesRef.current = addFiles;
   useEffect(() => {
-    let depth = 0;
-    const enter = (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { depth++; setDrag(true); e.preventDefault(); } };
-    const over = (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); };
-    const leave = () => { depth = Math.max(0, depth - 1); if (!depth) setDrag(false); };
-    const drop = (e) => { e.preventDefault(); depth = 0; setDrag(false); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); };
-    window.addEventListener('dragenter', enter); window.addEventListener('dragover', over); window.addEventListener('dragleave', leave); window.addEventListener('drop', drop);
-    return () => { window.removeEventListener('dragenter', enter); window.removeEventListener('dragover', over); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop); };
-  });
+    let shown = false, timer = 0;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const hide = () => { clearTimeout(timer); if (shown) { shown = false; setDrag(false); } };
+    const over = (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      if (!shown) { shown = true; setDrag(true); }
+      clearTimeout(timer); timer = setTimeout(hide, 250);
+    };
+    const drop = (e) => { if (!hasFiles(e)) return; e.preventDefault(); hide(); if (e.dataTransfer?.files?.length) addFilesRef.current(e.dataTransfer.files); };
+    window.addEventListener('dragenter', over); window.addEventListener('dragover', over); window.addEventListener('drop', drop);
+    return () => { clearTimeout(timer); window.removeEventListener('dragenter', over); window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
+  }, []);
 
   const fullscreen = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); };
   const activeFile = files.find((f) => active && f.id === active.id);
