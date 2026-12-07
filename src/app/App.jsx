@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { Viewer, fmtUm } from '../render/viewer.js';
-import { openFile, loadSeries, loadPlane, defaultChannels, autoLevels, dataMax, hexToRgb, toRaw, fromRaw, makeDemo, histOf } from './data.js';
+import { openFile, loadSeries, loadPlane, cancelLoads, defaultChannels, autoLevels, dataMax, hexToRgb, toRaw, fromRaw, makeDemo, histOf } from './data.js';
 import { ACCEPT, SUPPORTED } from '../io/index.js';
 import { encodeBMP, encodeTIFF, canvasToBlob, download } from '../export/encode.js';
 import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
@@ -22,6 +22,7 @@ export function App() {
   const [mode, setModeState] = useState('2d');
   const [z, setZ] = useState(0);
   const [mip, setMip] = useState(true);
+  const planeReq = useRef({ busy: false, want: null, token: 0 });
   const [opts, setOptsState] = useState(DEFAULT_OPTS);
   const [detail, setDetail] = useState('high');
   const [tool, setToolState] = useState(null);
@@ -97,6 +98,7 @@ export function App() {
     const file = data.current.files.get(id); if (!file) return;
     const s = file.series[si];
     setLoading({ frac: 0, text: `Reading ${file.name}` }); setMenu(false);
+    planeReq.current.token++; planeReq.current.want = null;
     try {
       const caps = viewer.current.ctx && viewer.current.ctx.caps;
       let scale = 1, loaded = file.demo ? data.current.demoLoaded : await loadSeries(file, si, t, { detail: det, caps, onProgress: (frac, text) => setLoading({ frac, text }) });
@@ -157,19 +159,58 @@ export function App() {
   const goHome = () => { if (loading) return; setMenu(false); setDialog(null); clearView(); };
 
   // ------------------------------------------------------------------ planes
+  // Single planes of large images are read from the file on request. Only one read runs at a time; while it runs,
+  // newer requests just replace the wanted plane, so stepping quickly through the stack never piles up work.
+  // Until the full-detail plane arrives, the matching plane of the 3D copy in memory is shown at once.
+  // For video frames: wait for the full-detail plane, never the quick stand-in
+  const showPlaneExact = async (zz) => {
+    const L = data.current.loaded, v = viewer.current; if (!L) return;
+    const st = planeReq.current; st.token++; st.want = null; clearTimeout(st.timer);
+    const { fxy, fz, f2 } = L.factors;
+    if (info.Z < 2 || (fxy === 1 && fz === 1 && f2 === 1)) { const n = L.vdims[0] * L.vdims[1]; v.setPlanes(L.channels.map((c) => c.vol.subarray(zz * n, (zz + 1) * n)), L.vdims[0], L.vdims[1]); return; }
+    const key = `${zz}`; let r = data.current.cache.get(key);
+    if (!r) { r = await loadPlane(data.current.file, data.current.si, data.current.t, zz, chans, v.ctx && v.ctx.caps); data.current.cache.set(key, r); if (data.current.cache.size > 24) data.current.cache.delete(data.current.cache.keys().next().value); }
+    v.setPlanes(r.planes, r.pdims[0], r.pdims[1]);
+  };
   const showPlane = async (zz, useMip = mip) => {
     const L = data.current.loaded, v = viewer.current; if (!L) return;
-    if (useMip || info.Z < 2) { v.setPlanes(L.channels.map((c) => c.mip), L.pdims[0], L.pdims[1]); return; }
+    const st = planeReq.current; st.token++; clearTimeout(st.timer);
+    if (useMip || info.Z < 2) { st.want = null; v.setPlanes(L.channels.map((c) => c.mip), L.pdims[0], L.pdims[1]); return; }
     const { fxy, fz, f2 } = L.factors;
     if (fxy === 1 && fz === 1 && f2 === 1) {
+      st.want = null;
       const n = L.vdims[0] * L.vdims[1];
       v.setPlanes(L.channels.map((c) => c.vol.subarray(zz * n, (zz + 1) * n)), L.vdims[0], L.vdims[1]);
       return;
     }
-    const key = `${zz}`;
-    let r = data.current.cache.get(key);
-    if (!r) { r = await loadPlane(data.current.file, data.current.si, data.current.t, zz, chans, v.ctx && v.ctx.caps); data.current.cache.set(key, r); if (data.current.cache.size > 24) data.current.cache.delete(data.current.cache.keys().next().value); }
-    v.setPlanes(r.planes, r.pdims[0], r.pdims[1]);
+    const hit = data.current.cache.get(`${zz}`);
+    if (hit) { st.want = null; v.setPlanes(hit.planes, hit.pdims[0], hit.pdims[1]); return; }
+    // show the quick stand-in only if the full plane takes longer than a moment, so normal stepping does not flicker
+    const n = L.vdims[0] * L.vdims[1], vz = Math.min(L.vdims[2] - 1, Math.floor(zz / fz)), myTok = st.token;
+    clearTimeout(st.timer);
+    st.timer = setTimeout(() => {
+      if (planeReq.current.token !== myTok) return;
+      v.setPlanes(L.channels.map((c) => c.vol.subarray(vz * n, (vz + 1) * n)), L.vdims[0], L.vdims[1], true, L.pdims[0], L.pdims[1]);
+    }, 80);
+    st.want = zz;
+    if (st.busy) return;
+    st.busy = true;
+    try {
+      while (st.want != null) {
+        const want = st.want, tok = st.token; st.want = null;
+        const key = `${want}`;
+        let r = data.current.cache.get(key);
+        if (!r) {
+          r = await loadPlane(data.current.file, data.current.si, data.current.t, want, chans, v.ctx && v.ctx.caps);
+          data.current.cache.set(key, r);
+          if (data.current.cache.size > 24) data.current.cache.delete(data.current.cache.keys().next().value);
+        }
+        if (tok === planeReq.current.token) { clearTimeout(planeReq.current.timer); v.setPlanes(r.planes, r.pdims[0], r.pdims[1]); }
+      }
+    } catch (e) {
+     
+      if (e.message !== 'cancelled') say(`Could not read plane ${zz + 1}: ${e.message}`, 'error');
+    } finally { st.busy = false; }
   };
   useEffect(() => { if (info) showPlane(z, mip); }, [z, mip]);
 
@@ -224,7 +265,7 @@ export function App() {
       {!info && !loading && <Welcome onOpen={() => fileInput.current.click()} onDemo={openDemo} />}
 
       <header class="top">
-        <div class="brand glass"><button class="homebtn" onClick={goHome} title="Home"><Logo /><span class="wm">Pix<b>Cell</b></span></button>
+        <div class="brand glass"><button class="homebtn" onClick={goHome} title="Home"><Logo /><span class="wm">Pix<span class="xx">x</span><b>Cell</b></span></button>
           {files.length > 0 && <button class="filechip" onClick={() => setMenu(!menu)} title="Files"><Icon n="file" size={15} /><span class="fn">{activeFile ? activeFile.name : 'Files'}</span><Icon n="chevron" size={14} /></button>}
           {!files.length && <button class="btn ghost sm" onClick={() => fileInput.current.click()}><Icon n="open" size={15} /> Open</button>}
         </div>
@@ -275,11 +316,11 @@ export function App() {
       {info && <Readout hover={hover} info={info} chans={chans} z={mip ? null : z} mode={mode} cursor={cursor} viewer={viewer} />}
       {!(info && panel) && <div class="credit"><Credit engine={engine} /></div>}
 
-      {loading && <div class="loadwrap"><Progress frac={loading.frac} text={loading.text} /></div>}
+      {loading && <div class="loadwrap"><Progress frac={loading.frac} text={loading.text} onCancel={/^Reading|lighter/.test(loading.text || '') ? cancelLoads : null} /></div>}
       {drag && <div class="dropov"><div class="dropcard glass"><Icon n="open" size={40} /><div>Drop to open</div><small>Files stay on your computer</small></div></div>}
       {toast && <div class={'toast glass ' + toast.kind} onClick={() => setToast(null)}>{toast.msg}</div>}
       {dialog === 'snap' && info && <SnapDialog viewer={viewer} info={info} mode={mode} onClose={() => setDialog(null)} say={say} />}
-      {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} z={z} onClose={() => setDialog(null)} say={say} />}
+      {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say} />}
       {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
       <input ref={fileInput} type="file" multiple accept={ACCEPT} style={{ display: 'none' }} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
     </div>
@@ -299,7 +340,7 @@ function Welcome({ onOpen, onDemo }) {
     <div class="welcome">
       <div class="wcard">
         <div class="wlogo"><Logo size={64} /></div>
-        <h1>Pix<b>Cell</b></h1>
+        <h1>Pix<span class="xx">x</span><b>Cell</b> <span class="wv">Viewer</span></h1>
         <p class="wsub">See your microscope images in 2D and 3D, right in the browser.</p>
         <div class="wdrop" onClick={onOpen} role="button" tabIndex={0}>
           <Icon n="open" size={30} />
@@ -481,7 +522,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
       else {
         const px = cv.getContext('2d').getImageData(0, 0, W, H).data;
         const umpp = info.calibrated && mode === '2d' && size === 'native' ? v.umPerPixel2D() * v.rotBox(v.pW, v.pH)[0] / W : null;
-        blob = fmt === 'tif' ? encodeTIFF(px, W, H, { pixelUm: umpp, description: `PixCell ${mode} view of ${info.name}` }) : encodeBMP(px, W, H);
+        blob = fmt === 'tif' ? encodeTIFF(px, W, H, { pixelUm: umpp, description: `PixxCell ${mode} view of ${info.name}` }) : encodeBMP(px, W, H);
       }
       download(blob, `${stem(info.name)}_${mode}_${W}x${H}.${fmt}`);
       say(`Saved ${W} × ${H} ${fmt.toUpperCase()} (${(blob.size / 2 ** 20).toFixed(1)} MB).`);
@@ -502,7 +543,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
 }
 
 // ------------------------------------------------------------------ video
-function VideoDialog({ viewer, info, mode, mip, showPlane, z, onClose, say }) {
+function VideoDialog({ viewer, info, mode, mip, showPlane, showPlaneExact, z, onClose, say }) {
   const v = viewer.current;
   const can3d = mode === '3d', canZ = info.Z > 1;
   const presets = [...(can3d ? VIDEO_PRESETS : []), ...(canZ && !can3d ? [{ id: 'zsweep', name: 'Walk through the planes', hint: 'Shows every plane of the stack in turn, from the first to the last and back.' }] : [])];
@@ -526,7 +567,7 @@ function VideoDialog({ viewer, info, mode, mip, showPlane, z, onClose, say }) {
           const u = frames > 1 ? i / (frames - 1) : 0;
           if (preset === 'zsweep') {
             const pz = Math.round((u < 0.5 ? u * 2 : (1 - u) * 2) * (info.Z - 1));
-            await showPlane(pz, false);
+            await showPlaneExact(pz);
             return v.renderImage(W, H, { scalebar: info.calibrated, legend, quality: 'balanced' });
           }
           return v.renderImage(W, H, { cam: presetCamera(preset, base, u), scalebar: false, legend, quality: 'balanced' });
@@ -584,7 +625,7 @@ function HelpDialog({ onClose }) {
     <div class="modalwrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="help glass">
         <nav>
-          <div class="hbrand"><Logo size={22} /> <span>PixCell guide</span></div>
+          <div class="hbrand"><Logo size={22} /> <span>PixxCell Viewer guide</span></div>
           {MANUAL.map((s) => <button key={s.id} class={sec === s.id ? 'on' : ''} onClick={() => go(s.id)}>{s.title}</button>)}
           <a class="hlink" href="manual.html" target="_blank" rel="noopener">Open the full illustrated manual</a>
           <a class="hlink" href={SITE} target="_blank" rel="noopener">Designed by Tirtha Das Banerjee</a>
@@ -597,7 +638,9 @@ function HelpDialog({ onClose }) {
               {s.blocks.map((b, i) => b.p ? <p key={i}><Rich text={b.p} /></p>
                 : b.list ? <ul key={i}>{b.list.map((li, j) => <li key={j}><Rich text={li} /></li>)}</ul>
                 : b.tip ? <div key={i} class="htip"><Icon n="info" size={16} /><span><Rich text={b.tip} /></span></div>
-                : b.ill ? <div key={i} class="hill" dangerouslySetInnerHTML={{ __html: ILLUSTRATIONS[b.ill] }} /> : null)}
+                : b.ill ? <div key={i} class="hill" dangerouslySetInnerHTML={{ __html: ILLUSTRATIONS[b.ill] }} />
+                : b.code ? <pre key={i} class="hcode">{b.code}</pre>
+                : b.table ? <div key={i} class="htable"><table><thead><tr>{b.table.head.map((h, j) => <th key={j}>{h}</th>)}</tr></thead><tbody>{b.table.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}><Rich text={c} /></td>)}</tr>)}</tbody></table></div> : null)}
             </section>
           ))}
         </div>

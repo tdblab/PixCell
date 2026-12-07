@@ -1,4 +1,4 @@
-// Plain-language manual (shown inside PixCell under Help, and used to build manual.html) and the "?" tips.
+// Plain-language manual (shown inside PixxCell under Help, and used to build manual.html) and the "?" tips.
 
 const C = { bg: '#0d1016', line: '#2a3140', text: '#cfd5e2', mute: '#7d8596', cyan: '#3EE6E0', mag: '#FF3DF0', grn: '#3DFF7A', blu: '#4F7BFF' };
 
@@ -15,7 +15,7 @@ export const ILLUSTRATIONS = {
   <circle cx="70" cy="50" r="28" fill="none" stroke="${C.grn}" stroke-width="5"/><circle cx="120" cy="78" r="24" fill="none" stroke="${C.grn}" stroke-width="5"/>
   ${[[56, 38], [82, 62], [108, 56], [98, 96], [64, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${C.mag}"/>`).join('')}
   <text x="95" y="142" fill="${C.text}" font-size="14" font-weight="700" text-anchor="middle">Merged picture</text></g>
-  <text x="320" y="200" fill="${C.mute}" font-size="13" text-anchor="middle">Each channel is a grey picture of one dye. PixCell gives each its color and adds them together.</text></svg>`,
+  <text x="320" y="200" fill="${C.mute}" font-size="13" text-anchor="middle">Each channel is a grey picture of one dye. PixxCell gives each its color and adds them together.</text></svg>`,
 
   zstack: `<svg viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">
   <rect width="640" height="230" rx="14" fill="${C.bg}"/>
@@ -51,10 +51,10 @@ export const ILLUSTRATIONS = {
   <g transform="translate(36,24)">${Array.from({ length: 64 }, (_, i) => { const x = i % 8, y = i / 8 | 0; const v = Math.round(255 * Math.exp(-((x - 3.5) ** 2 + (y - 3.5) ** 2) / 6)); return `<rect x="${x * 17}" y="${y * 17}" width="16" height="16" fill="rgb(${v},${v},${v})"/>`; }).join('')}</g>
   <text x="104" y="176" fill="${C.mute}" font-size="12.5" text-anchor="middle">zoomed in: the image is a grid of pixels</text>
   <g font-size="13.5" fill="${C.text}"><text x="230" y="50"><tspan font-weight="700" fill="${C.cyan}">Pixel size</tspan> tells how big each square is in the sample,</text>
-  <text x="230" y="70">for example 0.2 µm. PixCell reads it from the file to draw scale bars.</text>
+  <text x="230" y="70">for example 0.2 µm. PixxCell reads it from the file to draw scale bars.</text>
   <text x="230" y="110"><tspan font-weight="700" fill="${C.cyan}">Bit depth</tspan> is how many brightness steps a pixel can have:</text>
   <text x="230" y="130">8-bit = 256 steps, 12-bit = 4,096, 16-bit = 65,536.</text>
-  <text x="230" y="150">PixCell keeps all of them, so faint signal is not lost.</text></g></svg>`,
+  <text x="230" y="150">PixxCell keeps all of them, so faint signal is not lost.</text></g></svg>`,
 };
 
 // Short explanations behind every "?"
@@ -62,7 +62,7 @@ export const TIPS = {
   eye: 'Show or hide this channel.',
   color: 'Pick the color this channel is drawn in. A lookup table (LUT) such as Fire or Viridis shows brightness as a range of colors, which helps to see small differences in one channel.',
   name: 'The channel name, read from the file (or the file name). Click to rename it; the name appears in saved pictures and videos.',
-  names: 'Where the channel names come from: first the names saved by the microscope, then the file name (for example DAPI_sal-alexa546_fz4-alexa647.oir gives DAPI, sal and fz4), otherwise Channel 1, 2, 3. A file with a random name opens fine; click a name to change it. See the Help manual, section "Channel names and how to name your files".',
+  names: 'Where the channel names come from: first the names saved by the microscope, then the file name (for example DAPI_sal(alexa546)_fz4(alexa647).oir gives DAPI, sal and fz4), otherwise Channel 1, 2, 3. A file with a random name opens fine; click a name to change it. See the Help manual, section "How to name your files".',
   histogram: 'How many pixels of the max projection have each brightness (dark on the left, bright on the right). Drag the white handle (black point) and the cyan handle (white point) to set the contrast. This only changes how the image looks; your data is never changed.',
   black: 'Black point: values at or below this number show as black. Raise it to remove background haze.',
   white: 'White point: values at or above this number show at full brightness. Lower it to make dim signal brighter.',
@@ -91,9 +91,9 @@ export const TIPS = {
   ruler: 'Measure a distance: click the start, then click the end. The length appears on the line. Up to eight measurements stay on screen.',
   fit: 'Fit the whole image on the screen (or double-click the image).',
   snapshot: 'Save what you see as a picture: PNG, JPEG, TIFF or BMP, at screen size up to 8K.',
-  video: 'Record the 3D view turning, or a walk through the planes, as a video file. Pick a movement, press Record, and PixCell saves it when it is done.',
+  video: 'Record the 3D view turning, or a walk through the planes, as a video file. Pick a movement, press Record, and PixxCell saves it when it is done.',
   series: 'Some files hold several images (series or positions). Pick which one to show.',
-  engine: 'What draws the image. A graphics card (GPU) is fastest; without one, PixCell uses the processor (CPU), which works but is slower in 3D.',
+  engine: 'What draws the image. A graphics card (GPU) is fastest; without one, PixxCell uses the processor (CPU), which works but is slower in 3D.',
   slices: 'Three cuts through the stack at right angles: from the top (XY), from the front (XZ) and from the side (YZ). Click to move the crosshair; scroll over a panel to step through it.',
   format: 'PNG: sharp and lossless, best for figures. JPEG: small files for slides and email. TIFF: lossless, for journals and ImageJ (keeps the pixel size). BMP: for older programs.',
   size: 'Picture size in pixels. Screen size saves what you see; 4K and 8K are for posters and big figures. Original pixels (2D only) saves every pixel of the image, one to one.',
@@ -106,56 +106,65 @@ export const TIPS = {
 
 // Manual: sections of paragraphs, lists, tips and illustrations
 export const MANUAL = [
-  { id: 'start', title: 'Welcome to PixCell', blocks: [
-    { p: 'PixCell shows microscope images in your web browser, in 2D and in 3D, with nothing to install. Drop a file onto the page and it appears within seconds. You can color each channel, change the contrast, look at the stack from any angle, measure distances, and save high-resolution pictures and videos.' },
-    { tip: 'Your images never leave your computer. PixCell is only the program; all the work happens on your own graphics card or processor, so it is safe for unpublished and confidential data.' },
-    { p: 'PixCell works in Chrome, Edge, Firefox and Safari, on Windows, Mac, Linux and tablets, with any graphics card (NVIDIA, AMD, Intel, Apple) or with none.' },
+  { id: 'start', title: 'Welcome to PixxCell Viewer', blocks: [
+    { p: 'PixxCell shows microscope images in your web browser, in 2D and in 3D, with nothing to install. Drop a file onto the page and it appears within seconds. You can color each channel, change the contrast, look at the stack from any angle, measure distances, and save high-resolution pictures and videos.' },
+    { tip: 'Your images never leave your computer. PixxCell is only the program; all the work happens on your own graphics card or processor, so it is safe for unpublished and confidential data.' },
+    { p: 'PixxCell works in Chrome, Edge, Firefox and Safari, on Windows, Mac, Linux and tablets, with any graphics card (NVIDIA, AMD, Intel, Apple) or with none.' },
   ] },
   { id: 'open', title: 'Opening an image', blocks: [
-    { list: ['Drag one or more files from your folder onto the PixCell page, or click **Open files**.', 'No file at hand? Click **Try the demo** for a made-up 3D sample of cells, outlines and mRNA spots.', 'Opened files are listed in the file menu at the top left; click a name to switch between them. Files with several images (series or positions) get a series menu.', 'Click the **PixCell logo** (top left) at any time to go back to the home screen. Files you opened stay in the file menu, so you can open them again.'] },
-    { p: 'PixCell opens OME-TIFF and TIFF (including BigTIFF and ImageJ files), Zeiss CZI and LSM, Nikon ND2, Leica LIF, Olympus OIR, Imaris IMS, Akoya QPTIFF, DeltaVision, MRC, PNG, JPEG, BMP and WebP. For other formats (for example Olympus VSI or OIB, Zeiss ZVI, DICOM), open the file in Fiji and save it as OME-TIFF; PixCell tells you when this is needed.' },
-    { tip: 'Want PixCell to name your channels by gene? Put the gene and dye names in the file name, for example **DAPI_sal-alexa546_fz4-alexa647.oir**. See **Channel names and how to name your files** below.' },
+    { list: ['Drag one or more files from your folder onto the PixxCell page, or click **Open files**.', 'No file at hand? Click **Try the demo** for a made-up 3D sample of cells, outlines and mRNA spots.', 'Opened files are listed in the file menu at the top left; click a name to switch between them. Files with several images (series or positions) get a series menu.', 'Click the **PixxCell logo** (top left) at any time to go back to the home screen. Files you opened stay in the file menu, so you can open them again.'] },
+    { p: 'PixxCell opens OME-TIFF and TIFF (including BigTIFF and ImageJ files), Zeiss CZI and LSM, Nikon ND2, Leica LIF, Olympus OIR, Imaris IMS, Akoya QPTIFF, DeltaVision, MRC, PNG, JPEG, BMP and WebP. For other formats (for example Olympus VSI or OIB, Zeiss ZVI, DICOM), open the file in Fiji and save it as OME-TIFF; PixxCell tells you when this is needed.' },
+    { tip: 'Want PixxCell to name your channels by gene? Put the gene and dye names in the file name, for example **DAPI_sal(alexa546)_fz4(alexa647).oir**. See **How to name your files** below.' },
   ] },
   { id: 'primer', title: 'A two-minute guide to microscope images', blocks: [
     { p: '**Channels.** A fluorescence microscope takes one grey picture for each dye. Each grey picture is a channel. Colors are not in the file; they are added by the viewer, so you can choose them freely.' },
     { ill: 'channels' },
-    { p: '**Z-stack.** A confocal or light-sheet microscope takes pictures at many depths. Each picture is a plane (an optical section). Together they form a Z-stack, which PixCell can show plane by plane, as a maximum projection, as three slices, or as a 3D volume.' },
+    { p: '**Z-stack.** A confocal or light-sheet microscope takes pictures at many depths. Each picture is a plane (an optical section). Together they form a Z-stack, which PixxCell can show plane by plane, as a maximum projection, as three slices, or as a 3D volume.' },
     { ill: 'zstack' },
-    { p: '**Pixels, pixel size and bit depth.** An image is a grid of pixels. The file usually records how big each pixel is in the sample, which PixCell uses for scale bars and measurements. Bit depth is how many brightness steps a pixel can hold; microscopes often record 12 or 16 bits, many more than a screen can show, which is why contrast settings matter.' },
+    { p: '**Pixels, pixel size and bit depth.** An image is a grid of pixels. The file usually records how big each pixel is in the sample, which PixxCell uses for scale bars and measurements. Bit depth is how many brightness steps a pixel can hold; microscopes often record 12 or 16 bits, many more than a screen can show, which is why contrast settings matter.' },
     { ill: 'pixels' },
   ] },
+  { id: 'names', title: 'How to name your files', blocks: [
+    { p: 'If you name your file in the way shown here, PixxCell reads the gene names from it, gives each channel the right name, and colors it like its dye. Naming is not required: a file with any other name opens normally, and its channels are called Channel 1, 2, 3.' },
+    { p: '**The pattern.** Parts marked (optional) can be left out.' },
+    { code: 'DAPI_gene1(dye1)_gene2(dye2)_gene3(dye3)_Brightfield_40x_oil_extra-info.oir' },
+    { table: { head: ['Part', 'Example', 'Needed?'], rows: [
+      ['Nuclear stain', 'DAPI or Hoechst', '(optional) leave it out if you did not stain nuclei'],
+      ['One part per gene: the gene name, then its dye in round brackets', 'sal(alexa546)', 'Yes, at least one'],
+      ['Brightfield (plain light) channel', 'Brightfield, BF, DIC, TD or Trans', '(optional) only if you recorded one'],
+      ['Objective lens', '20x, 40x_oil, 60x_water', '(optional)'],
+      ['Extra information', 'WT, mutant, rep2, 01', '(optional) PixxCell skips it'],
+      ['File ending', '.oir, .czi, .lif, .ims, .tif', 'Added by the microscope'],
+    ] } },
+    { p: '**Examples.** For an image taken with DAPI (405 nm laser), Alexa 488, Alexa 546 and Alexa 647:' },
+    { list: [
+      '**DAPI_omb(alexa546)_sal(alexa488)_optix(alexa647)_WT.oir** gives DAPI, omb, sal and optix.',
+      '**DAPI_gad2(alexa546)_nrp1a(alexa488)_neuroD(alexa647)_mutant.ims** gives DAPI, gad2, nrp1a and neuroD.',
+      '**omb(alexa546)_sal(alexa488)_40x_oil.czi** has no DAPI, so just leave it out.',
+      '**DAPI_gad2(alexa546)_nrp1a(alexa488)_brightfield_mutant.ims** adds a brightfield channel.',
+    ] },
+    { p: '**Simple rules.** Separate the parts with an underscore ( _ ). Always write the dye: a file name with no dye or stain in it (such as **sal_fz4_omb.tif**) is treated as a random name. Do not put spaces, underscores or dashes inside a gene name; write **fz4**, not **fz-4** or **fz_4**. Upper and lower case do not matter for dyes.' },
+    { p: '**Other ways to write the dye.** Round brackets are clearest, but these also work: square brackets **sal[alexa546]**, a dash **sal-alexa546**, the dye joined to the gene **salalexa546**, or the dye as its own part **sal_alexa546**. Alexa dyes can be written in short: **alexa546**, **AF546**, **A546**, or just **546** inside brackets.' },
+    { p: '**Which gene goes with which channel.** Most confocal files (such as OIR, CZI, LIF and ND2) record the laser used for each channel. PixxCell then matches each gene to the channel whose laser fits its dye, so the order of the genes in the file name does not matter, and DAPI or Hoechst goes to the lowest laser. If the file has no laser record (for example a plain TIFF), the parts are used in order: the first part is channel 1, the second is channel 2, and so on. In that case, write the names in the same order as the channels.' },
+    { p: '**Parts that are skipped.** These never count as channels: the objective lens (**10x**, **20x**, **40x_oil**, **60x_water**, **63x**, **100x**); plain numbers and run labels at the end (**01**, **2**, **rep1**, **r2**, **run1**, **pos1**, **neg1**); and any part that contains **wt**, **mut**, **mutant**, **rnai**, **control** or **ctrl**.' },
+    { p: '**Brightfield and nuclear stains.** A part written **Brightfield**, **Bright_field**, **BF**, **DIC**, **TD**, **TL**, **T-PMT**, **ESID**, **Trans**, **Transmitted**, **Phase** or **Phase-contrast** is read as a brightfield channel. **DAPI**, **Hoechst** (also **Hoechst33342**), **DRAQ5** and **SYTOX** are read as nuclear stains.' },
+    { p: '**Where names come from, in order.** First, real names saved by the microscope in the file (for example **DAPI** or **sox2**; plain labels such as **Ch1** do not count). Second, the file name, as described here. Third, **Channel 1**, **Channel 2** and so on. If the file name names fewer channels than the image has, the extra ones are called Channel 4, Channel 5 and so on.' },
+    { p: '**All the dyes PixxCell knows.** Write the text in the first column inside the brackets. The dye sets the starting color, close to the color the dye really gives off; you can change any color in the Channels tab.' },
+    { table: {"head": ["Write in the file name", "Dye", "Laser line"], "rows": [["alexa405 (or AF405, A405, 405)", "Alexa 405", "405 nm"], ["alexa350 (or AF350, A350, 350)", "Alexa 350", "405 nm"], ["bfp", "BFP", "405 nm"], ["pacificblue", "Pacific Blue", "405 nm"], ["tagbfp", "TagBFP", "405 nm"], ["dapi", "DAPI", "405 nm"], ["hoechst", "Hoechst", "405 nm"], ["atto425", "Atto 425", "445 nm"], ["alexa430 (or AF430, A430, 430)", "Alexa 430", "445 nm"], ["cfp", "CFP", "458 nm"], ["cy2", "Cy2", "488 nm"], ["gfp", "GFP", "488 nm"], ["mneongreen", "mNeonGreen", "488 nm"], ["alexa488 (or AF488, A488, 488)", "Alexa 488", "488 nm"], ["fitc", "FITC", "488 nm"], ["fam", "FAM", "488 nm"], ["atto488", "Atto 488", "488 nm"], ["sytox", "SYTOX Green", "488 nm"], ["yfp", "YFP", "514 nm"], ["venus", "Venus", "514 nm"], ["citrine", "Citrine", "514 nm"], ["atto520", "Atto 520", "514 nm"], ["alexa514 (or AF514, A514, 514)", "Alexa 514", "514 nm"], ["atto532", "Atto 532", "532 nm"], ["alexa532 (or AF532, A532, 532)", "Alexa 532", "532 nm"], ["alexa555 (or AF555, A555, 555)", "Alexa 555", "561 nm"], ["cy3", "Cy3", "561 nm"], ["tritc", "TRITC", "561 nm"], ["alexa546 (or AF546, A546, 546)", "Alexa 546", "561 nm"], ["atto550", "Atto 550", "561 nm"], ["tamra", "TAMRA", "561 nm"], ["tdtomato", "tdTomato", "561 nm"], ["rfp", "RFP", "561 nm"], ["atto565", "Atto 565", "561 nm"], ["mscarlet", "mScarlet", "561 nm"], ["cy3.5", "Cy3.5", "561 nm"], ["alexa568 (or AF568, A568, 568)", "Alexa 568", "561 nm"], ["mcherry", "mCherry", "594 nm"], ["texasred", "Texas Red", "594 nm"], ["alexa594 (or AF594, A594, 594)", "Alexa 594", "594 nm"], ["atto590", "Atto 590", "594 nm"], ["atto594", "Atto 594", "594 nm"], ["alexa610 (or AF610, A610, 610)", "Alexa 610", "594 nm"], ["alexa633 (or AF633, A633, 633)", "Alexa 633", "640 nm"], ["atto633", "Atto 633", "640 nm"], ["atto647", "Atto 647", "640 nm"], ["alexa647 (or AF647, A647, 647)", "Alexa 647", "640 nm"], ["cy5", "Cy5", "640 nm"], ["farred", "Far red", "640 nm"], ["sir", "SiR", "640 nm"], ["atto647n", "Atto 647N", "640 nm"], ["atto655", "Atto 655", "640 nm"], ["alexa660 (or AF660, A660, 660)", "Alexa 660", "640 nm"], ["cy5.5", "Cy5.5", "640 nm"], ["draq5", "DRAQ5", "640 nm"], ["alexa680 (or AF680, A680, 680)", "Alexa 680", "640 nm"], ["irfp", "iRFP", "640 nm"], ["atto700", "Atto 700", "640 nm"], ["alexa700 (or AF700, A700, 700)", "Alexa 700", "640 nm"], ["cy7", "Cy7", "730 nm"], ["alexa750 (or AF750, A750, 750)", "Alexa 750", "730 nm"]]} },
+    { tip: 'You can always fix a name by hand: click the channel name in the Channels tab and type a new one. The new name is used in the legend of saved pictures and videos. Renaming in PixxCell does not change your file.' },
+  ] },
   { id: 'screen', title: 'The screen at a glance', blocks: [
-    { list: ['**Top left:** the PixCell logo and the file menu (open, switch or close files).', '**Top middle:** the view switch: **2D**, **Slices** and **3D**.', '**Top right:** Help, full screen, and the button that shows or hides the side panel.', '**Right side panel:** **Channels** (colors and contrast), **View** (display settings) and **Info** (what the file says about itself).', '**Bottom:** the plane slider and the tools: fit, ruler, scale bar, snapshot and video.', '**Bottom left:** the position and values under the mouse. **Bottom right:** what is drawing the image (graphics card or processor).'] },
+    { list: ['**Top left:** the PixxCell logo and the file menu (open, switch or close files).', '**Top middle:** the view switch: **2D**, **Slices** and **3D**.', '**Top right:** Help, full screen, and the button that shows or hides the side panel.', '**Right side panel:** **Channels** (colors and contrast), **View** (display settings) and **Info** (what the file says about itself).', '**Bottom:** the plane slider and the tools: fit, ruler, scale bar, snapshot and video.', '**Bottom left:** the position and values under the mouse. **Bottom right:** what is drawing the image (graphics card or processor).'] },
     { tip: 'Every setting has a small ? next to it. Point at it (or tap it) to see what the setting does.' },
   ] },
   { id: 'view2d', title: 'Looking at an image in 2D', blocks: [
     { list: ['**Zoom:** scroll the mouse wheel, pinch on a touch screen, or use + and −. Zoom is centered on the mouse.', '**Move around:** drag the image.', '**Turn and flip:** click the turn button in the bottom bar (or press **R**) for a quarter turn, hold **Shift** and drag to turn by any angle, or use **Turn** and **Flip** in the View tab. Saved pictures and videos keep the turn, and measurements stay correct.', '**Fit:** double-click the image or press F.', '**Planes:** for a Z-stack, the slider at the bottom moves through the planes; **Max** shows the maximum projection of all planes.', '**Values:** the bottom-left corner shows the pixel position and the raw value of every channel under the mouse.'] },
-    { p: 'Zoomed out, PixCell smooths the picture properly, so large images do not look grainy. Zoomed in close, it shows smooth pixels; switch off **Smooth pixels** in the View tab to see the true square camera pixels.' },
+    { p: 'Zoomed out, PixxCell smooths the picture properly, so large images do not look grainy. Zoomed in close, it shows smooth pixels; switch off **Smooth pixels** in the View tab to see the true square camera pixels.' },
   ] },
   { id: 'channels', title: 'Channels, colors and contrast', blocks: [
     { list: ['Click the **eye** to show or hide a channel.', 'Click the **color dot** to choose a color or a lookup table (Fire, Viridis and others).', 'Click the **name** to rename the channel.', 'Drag the two handles on the **histogram** to set the contrast, or type the values. **Auto** sets them for you.', 'Use **Gamma** to bring up faint signal without burning out bright spots.'] },
     { ill: 'levels' },
     { tip: 'Contrast only changes how the image looks on screen and in saved pictures. Your data is never changed. For figures that compare samples, use the same black and white points for all of them.' },
-  ] },
-  { id: 'names', title: 'Channel names and how to name your files', blocks: [
-    { p: 'PixCell gives every channel a name and a color when the file opens. It looks in three places, in this order.' },
-    { list: [
-      '**1. Names saved by the microscope.** If the file already holds real channel names (for example **DAPI** or **sox2**), PixCell uses them. Plain numbers such as **Ch1** or **C:0** do not count as names.',
-      '**2. The file name.** If the file has no real names, PixCell reads them from the file name. It does this only when at least one part of the name has a dye or a nuclear stain in it (for example **sal-alexa546** or **DAPI**), so a random file name is never mistaken for gene names.',
-      '**3. Plain numbers.** If neither gives a name, the channels are called **Channel 1**, **Channel 2** and so on. An ordinary photo (PNG or JPEG) gets **Red**, **Green** and **Blue**.',
-    ] },
-    { p: '**How to write the file name.** Split the parts with an underscore ( _ ). Write one part per channel: the gene (or stain) name, then its dye. Always include the dye: a name without any dye or stain (such as **sal_fz4_omb.tif**) is treated as a random name. All of these work:' },
-    { list: [
-      '**DAPI_sal-alexa546_fz4-alexa647_omb-alexa488_40x_oil.oir**  (gene, dash, dye)',
-      '**DAPI_salalexa546_fz4alexa647_ombalexa488.czi**  (dye joined to the gene)',
-      '**DAPI_sal(A546)_fz4[A647]_omb-488.tif**  (dye in brackets, or just the laser number)',
-      '**DAPI_sal_alexa546__fz4_alexa647__omb_alexa488.lif**  (gene and dye as separate parts)',
-    ] },
-    { p: 'Dyes PixCell knows include DAPI, Hoechst, Alexa 405 to 750 (also written A488 or 488), FITC, GFP, YFP, Cy3, Cy5, Cy7, TRITC, Texas Red, mCherry, RFP, Atto dyes and others. The dye sets the starting color, close to the color the dye really gives off: for example DAPI and Hoechst are blue, Alexa 488 is green, Alexa 546 is orange and Alexa 647 (far red, invisible to the eye) is magenta. You can change any color.' },
-    { p: '**Parts that are skipped.** These never count as channels: the lens, such as **10x**, **40x_oil** or **60x_water**; plain numbers and run labels, such as **01**, **rep2**, **r1** or **pos3**; and the words **wt**, **mut**, **mutant**, **rnai**, **control** and **ctrl**. A part called **BF**, **DIC**, **TD** or **brightfield** is read as a brightfield (plain light) channel.' },
-    { p: '**Which gene goes with which channel.** Most confocal files (such as OIR, CZI, LIF and ND2) record the laser used for each channel. PixCell then matches each gene to the channel whose laser fits its dye, so the order in the file name does not matter. If the file has no laser record (for example a plain TIFF), the parts are used in order: the first part is channel 1, the second is channel 2, and so on. In that case, write the names in the same order as the channels.' },
-    { p: '**A file with a random name.** A name like **image_0042.tif** or **Experiment-17.oir** still opens normally. It has no dye or stain in it, so PixCell does not use it for names, and the channels keep the microscope names or become Channel 1, 2, 3, with colors from the file or from a standard set. If the file name has fewer parts than the image has channels, the extra channels are called Channel 4, Channel 5 and so on.' },
-    { tip: 'You can always fix a name by hand: click the channel name in the Channels tab and type a new one. The new name is used in the legend of saved pictures and videos. Renaming in PixCell does not change your file, and the name is not kept after you close the page.' },
   ] },
   { id: 'slices', title: 'Slices: looking inside a stack', blocks: [
     { p: 'The Slices view cuts through the stack at right angles: from the top (XY), from the front (XZ, below) and from the side (YZ, right). Click any panel to move the crosshair there; the other two panels follow. Scroll over a panel to step through it one slice at a time. This is the best way to see where things sit in depth.' },
@@ -164,7 +173,7 @@ export const MANUAL = [
     { list: ['**Turn:** drag with the mouse or one finger.', '**Zoom:** scroll, or pinch.', '**Move:** drag with the right mouse button, or with Shift held, or with two fingers.', '**Reset and standard views:** the View tab has Top, Front, Side and 3D buttons; double-click to fit.'] },
     { ill: 'render3d' },
     { p: '**Render mode.** Max intensity is clear and standard for fluorescence. Blend shows a see-through cloud. Shaded adds light and shadow, so nuclei and cells look solid. In Blend and Shaded, each channel also has an **Opacity** slider.' },
-    { p: '**Quality and detail.** While you turn the volume, PixCell draws a quick preview; when you stop, it sharpens the picture to full quality within a moment. **Quality** sets how sharp the still picture is. **Detail** sets how much of a very large file is loaded for 3D; it reloads the file at the new level.' },
+    { p: '**Quality and detail.** While you turn the volume, PixxCell draws a quick preview; when you stop, it sharpens the picture to full quality within a moment. **Quality** sets how sharp the still picture is. **Detail** sets how much of a very large file is loaded for 3D; it reloads the file at the new level.' },
     { p: '**Z stretch** makes the stack deeper or flatter if it looks squashed. **Crop** cuts away part of the volume so you can look inside.' },
   ] },
   { id: 'measure', title: 'Scale bar and measuring', blocks: [
@@ -178,16 +187,16 @@ export const MANUAL = [
   ] },
   { id: 'video', title: 'Making a video', blocks: [
     { p: 'Click the **video camera** (or press V). Pick a movement, for example a 360° turntable, a gentle rock, a tilted orbit, a zoom, or (in 2D) a walk through the planes. Choose the length, frames per second and size (1080p, 1440p or 4K), and click **Record**.' },
-    { p: 'PixCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
+    { p: 'PixxCell draws every frame at full quality itself, rather than filming the screen, so no frames are lost even on a slow computer. The video is saved as MP4 when the browser can make it (Chrome, Edge, Safari), otherwise as WebM, which plays in browsers and in VLC.' },
   ] },
   { id: 'keys', title: 'Keyboard and touch shortcuts', blocks: [
     { list: ['**1, 2, 3:** 2D, Slices, 3D.', '**F** or double-click: fit.  **+ / −:** zoom.', '**Up / Down arrows:** previous / next plane.  **P:** max projection on or off.', '**M:** ruler.  **B:** scale bar.  **S:** save picture.  **V:** video.', '**R:** turn the 2D image right 90° (**Shift + R:** left).  **Shift + drag:** turn it freely.  **Two-finger twist** on a touch screen also turns it.', '**H** or **?:** this help.  **Esc:** close a window.', 'Touch: one finger turns or moves, two fingers pinch to zoom.'] },
   ] },
   { id: 'compat', title: 'Works everywhere', blocks: [
-    { p: 'PixCell is a single web page. It runs in any recent Chrome, Edge, Firefox or Safari on Windows, macOS, Linux, ChromeOS, iPad and Android tablets. It uses the graphics card through WebGL2, which every major card supports (NVIDIA, AMD, Intel, Apple). When no graphics card is available, it switches to a processor-only renderer: 2D and slices work normally, and 3D shows a maximum intensity projection.' },
-    { p: 'Large files are fine: PixCell keeps the full bit depth and resolution for the 2D view and loads a version that fits your graphics memory for 3D. On computers with little memory (or on tablets), choose a lower **Detail** in the View tab.' },
+    { p: 'PixxCell is a single web page. It runs in any recent Chrome, Edge, Firefox or Safari on Windows, macOS, Linux, ChromeOS, iPad and Android tablets. It uses the graphics card through WebGL2, which every major card supports (NVIDIA, AMD, Intel, Apple). When no graphics card is available, it switches to a processor-only renderer: 2D and slices work normally, and 3D shows a maximum intensity projection.' },
+    { p: 'Large files are fine: PixxCell keeps the full bit depth and resolution for the 2D view and loads a version that fits your graphics memory for 3D. On computers with little memory (or on tablets), choose a lower **Detail** in the View tab.' },
   ] },
   { id: 'faq', title: 'If something goes wrong', blocks: [
-    { list: ['**"Not a recognized format":** open the file in Fiji (File > Import > Bio-Formats) and save it as OME-TIFF.', '**The image is black or white:** click **Auto all** in the Channels tab.', '**3D shows only the outline box:** your graphics card may be short of memory. PixCell normally switches to a lighter 3D version by itself. If not, set **Detail** to **Standard** in the View tab, close other tabs and apps, and make sure your browser is up to date. 2D always works.', '**3D is slow:** set Quality to Fast, lower Detail, or make the window smaller. The bottom-right corner shows whether the graphics card is used.', '**The 3D view is too flat:** raise Z stretch.', '**No scale bar:** the file has no pixel size. Pictures and measurements are then in pixels.', '**The video will not play:** WebM videos play in browsers and VLC; for PowerPoint, record in Chrome or Edge, which make MP4.'] },
+    { list: ['**"Not a recognized format":** open the file in Fiji (File > Import > Bio-Formats) and save it as OME-TIFF.', '**The image is black or white:** click **Auto all** in the Channels tab.', '**3D shows only the outline box:** your graphics card may be short of memory. PixxCell normally switches to a lighter 3D version by itself. If not, set **Detail** to **Standard** in the View tab, close other tabs and apps, and make sure your browser is up to date. 2D always works.', '**3D is slow:** set Quality to Fast, lower Detail, or make the window smaller. The bottom-right corner shows whether the graphics card is used.', '**The 3D view is too flat:** raise Z stretch.', '**No scale bar:** the file has no pixel size. Pictures and measurements are then in pixels.', '**The video will not play:** WebM videos play in browsers and VLC; for PowerPoint, record in Chrome or Edge, which make MP4.'] },
   ] },
 ];

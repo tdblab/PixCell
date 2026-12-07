@@ -22,10 +22,10 @@ function channelTables(chans) {
 export class CpuRenderer {
   constructor() { this.pyr = null; }
 
-  setPlanes(planes, W, H) {
+  setPlanes(planes, W, H, dispW = W, dispH = H) {
     // mip pyramid per channel, like the graphics card path
     this.pyr = planes.map((p) => { const lv = [{ d: p, w: W, h: H }]; while (lv[lv.length - 1].w > 1 || lv[lv.length - 1].h > 1) { const l = lv[lv.length - 1]; lv.push(halve(l.d, l.w, l.h)); if (lv.length > 16) break; } return lv; });
-    this.W = W; this.H = H;
+    this.W = dispW; this.H = dispH;
   }
   setVolumes(vols, dims) { this.vols = vols; this.dims = dims; }
 

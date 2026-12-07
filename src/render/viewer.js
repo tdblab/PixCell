@@ -1,6 +1,6 @@
 // Viewer engine: owns the WebGL canvas and the overlay canvas, the three renderers (2D, slices, 3D), the camera,
 // mouse / touch interaction, progressive 3D refinement, overlays, snapshots and video frames.
-import { createGL, renderTiled } from './gl.js';
+import { createGL, renderTiled, compile, FULLSCREEN_VS } from './gl.js';
 import { View2D } from './view2d.js';
 import { View3D } from './view3d.js';
 import { SliceView } from './slices.js';
@@ -54,9 +54,13 @@ export class Viewer {
   setImageInfo(info) {   // { W, H, Z, phys: [x, y, z] µm per pixel of the full image, f2 }
     this.info = info; this.rot2d = { a: 0, fx: 1, fy: 1 }; if (this.cb.onRot) this.cb.onRot({ ...this.rot2d }); this.fit(); this.cursor = [0.5, 0.5, (info.Z > 1 ? 0.5 : 0.5)];
   }
-  setPlanes(planes, W, H) {
-    if (this.ctx) this.v2.setPlanes(planes, W, H); else this.cpuR.setPlanes(planes, W, H);
-    this.planeData = planes; this.pW = W; this.pH = H; this.has2D = true; this.invalidate();
+  // preview: a quick lower-detail stand-in (no pixel values are read out from it)
+  // dispW, dispH: the size the plane covers on screen. A preview is a smaller picture stretched over the full
+  // plane, so the image stays exactly where it is when the full-detail plane replaces it.
+  setPlanes(planes, W, H, preview = false, dispW = W, dispH = H) {
+    this.planePreview = preview;
+    if (this.ctx) this.v2.setPlanes(planes, W, H, dispW, dispH); else this.cpuR.setPlanes(planes, W, H, dispW, dispH);
+    this.planeData = planes; this.pW = dispW; this.pH = dispH; this.has2D = true; this.invalidate();
   }
   setVolumes(vols, dims, physVox) {
     const ok = this.ctx ? this.v3.setVolumes(vols, dims) : (this.cpuR.setVolumes(vols, dims), true);
@@ -201,9 +205,7 @@ export class Viewer {
     } else {
       // the canvas must be fully redrawn every frame: preview underneath, finished tiles on top
       this.blit(this.lowFbo, W, H);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, R.F.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      for (let j = 0; j < R.i; j++) { const [x, y, w, h] = R.tiles[j]; gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.blit(R.F, W, H, R.tiles.slice(0, R.i));
     }
   }
 
@@ -221,11 +223,32 @@ export class Viewer {
     return (this[key] = { fb, tex, W, H });
   }
   freeFbo(key) { const f = this[key]; if (!f || !this.ctx) return; const gl = this.ctx.gl; gl.deleteFramebuffer(f.fb); gl.deleteTexture(f.tex); this[key] = null; }
-  blit(F, W, H) {
+  // Copies an off-screen picture onto the canvas by drawing it, not with blitFramebuffer: Firefox refuses the
+  // blit into the page's canvas on some systems, which left only the outline box visible in 3D.
+  copyProg() {
+    if (this._copy) return this._copy;
     const gl = this.ctx.gl;
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-    gl.blitFramebuffer(0, 0, F.W, F.H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, F.W === W ? gl.NEAREST : gl.LINEAR);
+    const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uInv; out vec4 o;
+void main() { o = vec4(texture(uTex, gl_FragCoord.xy * uInv).rgb, 1.0); }`;
+    this._copy = { ...compile(gl, FULLSCREEN_VS, FS), vao: gl.createVertexArray() };
+    return this._copy;
+  }
+  blit(F, W, H, rects = null) {
+    const gl = this.ctx.gl, P = this.copyProg();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(P.p); gl.bindVertexArray(P.vao);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.tex);
+    gl.uniform1i(P.uni.uTex, 0); gl.uniform2f(P.uni.uInv, 1 / W, 1 / H);
+    if (rects) {
+      gl.enable(gl.SCISSOR_TEST);
+      for (const [x, y, w, h] of rects) { gl.scissor(x, y, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      gl.disable(gl.SCISSOR_TEST);
+    } else gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
   }
 
   renderCPU() {
@@ -523,6 +546,7 @@ export class Viewer {
   }
   hover2D(p) {
     if (!this.cb.onHover || !this.planeData) return;
+    if (this.planePreview) return this.cb.onHover(null);
     const [x, y] = this.imgXY(p), ix = Math.floor(x), iy = Math.floor(y);
     if (ix < 0 || iy < 0 || ix >= this.pW || iy >= this.pH) return this.cb.onHover(null);
     this.cb.onHover({ x: ix, y: iy, values: this.planeData.map((pl) => pl[iy * this.pW + ix]) });

@@ -22,18 +22,74 @@ export function createGL(canvas) {
     maxRB: Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE)),
     maxUnits: gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS),
     renderer: cleanRenderer(renderer), software,
-    format: ext.norm16 ? 'norm16' : 'half',
+    format: ext.norm16 && norm16Works(gl) ? 'norm16' : 'half',
   };
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
   return { gl, ext, caps };
 }
 
+// Some browsers (Firefox) offer 16-bit normalized textures but return zero when a shader reads them, which shows an
+// empty view. Draw one pixel from a tiny 16-bit 3D texture (as the volume uses) and a 2D-array texture (as 2D uses)
+// and keep the format only if both read back bright.
+function norm16Works(gl) {
+  const R16 = 0x822A;
+  const vs = `#version 300 es
+void main() { gl_Position = vec4(float((gl_VertexID << 1) & 2) * 2.0 - 1.0, float(gl_VertexID & 2) * 2.0 - 1.0, 0.0, 1.0); }`;
+  const fs = `#version 300 es
+precision highp float; precision highp sampler3D; precision highp sampler2DArray;
+uniform sampler3D uA; uniform sampler2DArray uB; out vec4 o;
+void main() { o = vec4(texture(uA, vec3(0.5)).r, texture(uB, vec3(0.5, 0.5, 0.0)).r, 0.0, 1.0); }`;
+  let ok = false;
+  const made = [];
+  try {
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); made.push(['s', x]); return x; };
+    const prog = gl.createProgram(); made.push(['p', prog]);
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    const full = new Uint16Array(8).fill(65535);
+    const t3 = gl.createTexture(); made.push(['t', t3]);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, t3);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, R16, 2, 2, 2);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 2, 2, 2, gl.RED, gl.UNSIGNED_SHORT, full);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const t2 = gl.createTexture(); made.push(['t', t2]);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t2);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, R16, 2, 2, 1);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 2, 2, 1, gl.RED, gl.UNSIGNED_SHORT, full.subarray(0, 4));
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const rt = gl.createTexture(); made.push(['t', rt]);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1);
+    const fb = gl.createFramebuffer(); made.push(['f', fb]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0);
+    gl.viewport(0, 0, 1, 1); gl.useProgram(prog);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uA'), 0); gl.uniform1i(gl.getUniformLocation(prog, 'uB'), 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    ok = px[0] > 200 && px[1] > 200;
+  } catch { ok = false; }
+  finally {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(null);
+    for (const u of [0, 1, 2]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindTexture(gl.TEXTURE_3D, null); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); }
+    gl.activeTexture(gl.TEXTURE0);
+    for (const [k, o] of made) (k === 's' ? gl.deleteShader(o) : k === 'p' ? gl.deleteProgram(o) : k === 't' ? gl.deleteTexture(o) : gl.deleteFramebuffer(o));
+    while (gl.getError() !== gl.NO_ERROR) { /* clear */ }
+  }
+  return ok;
+}
+
 function cleanRenderer(r) {
   // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)" -> "NVIDIA GeForce RTX 3070"
-  const m = /ANGLE \(([^,]+),\s*([^,(]+?)(?:\s+Direct3D|\s+\(|,|\))/i.exec(r);
+  const m = /ANGLE \(([^,]+),\s*([^,(]+?)(?:\s+Direct3D|\s+\(|,|\))/i.exec(r.replace(/\((R|TM)\)/gi, ''));
   let s = m ? m[2] : r;
   s = s.replace(/\/PCIe.*$/i, '').replace(/OpenGL Engine/i, '').trim();
+  // Firefox never gives web pages the real model: it reports a common stand-in (an NVIDIA card shows as a
+  // "GTX 980"). Show only the maker there, so the label never names a card the user does not have.
+  if (typeof navigator !== 'undefined' && /Firefox\//.test(navigator.userAgent || '')) {
+    const maker = /nvidia|geforce|quadro/i.test(r) ? 'NVIDIA' : /amd|radeon|ati\b/i.test(r) ? 'AMD' : /intel/i.test(r) ? 'Intel'
+      : /apple/i.test(r) ? 'Apple' : /adreno|qualcomm/i.test(r) ? 'Qualcomm' : /mali|arm\b/i.test(r) ? 'ARM' : '';
+    return maker ? `${maker} graphics card` : 'Graphics card';
+  }
   return s || 'Graphics card';
 }
 

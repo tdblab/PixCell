@@ -1,4 +1,4 @@
-// PixCell loader worker: opens microscopy files with the shared readers and prepares display data.
+// PixxCell loader worker: opens microscopy files with the shared readers and prepares display data.
 // Every channel is converted to 16-bit "normalized" values (0..65535 = full range of the file's data type), so the
 // graphics card can show the full bit depth with smooth filtering. Nothing leaves the computer.
 import { BlobSource } from '../io/source.js';
@@ -77,6 +77,7 @@ async function load(m) {
   const out = [];
   const total = C * Z;
   let done = 0;
+  post({ type: 'progress', reqId: m.reqId, frac: 0, text: `Reading channel 1 of ${C}, plane 1 of ${Z}` });
   for (let c = 0; c < C; c++) {
     let ts = typeScale(s.dtype);
     if (ts.needsRange) ts = await readRange(entry, m.si, c, t, Z);
@@ -118,7 +119,7 @@ async function load(m) {
         acc.fill(0); accN = 0; oz++;
       }
       done++;
-      if (done % 2 === 0 || done === total) post({ type: 'progress', reqId: m.reqId, frac: done / total, text: `Reading channel ${c + 1} of ${C}, plane ${z + 1} of ${Z}` });
+      post({ type: 'progress', reqId: m.reqId, frac: done / total, text: `Reading channel ${c + 1} of ${C}, plane ${Math.min(Z, z + 2)} of ${Z}` });
     }
     const hist = histogram(mip), volHist = histogram(vol);   // contrast is set on the maximum projection (what is shown first)
     out.push({ c, vol, mip, hist, volHist, rawScale: ts.scale, rawOffset: ts.offset });

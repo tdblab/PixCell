@@ -70,12 +70,21 @@ export async function openIMS(src) {
   // decoded chunks, most recently used last (reading plane by plane reuses each chunk for all its planes)
   const cache = new Map();
   let cached = 0;
+  // Reading one plane decodes a whole layer of chunks (often 8 to 32 planes deep) per channel. Keep at least one such
+  // layer for every channel, so stepping through planes reuses them instead of decoding them again for each plane.
+  let CACHE = CACHE_BYTES;
+  if (ds0.layout.kind === 'chunked') {
+    const [cz, cy, cx] = ds0.layout.chunk;
+    const layer = Math.ceil(s.sizeY / cy) * cy * Math.ceil(s.sizeX / cx) * cx * cz * ds0.dt.size;
+    const mem = ((self.navigator && self.navigator.deviceMemory) || 8) * 1e9;
+    CACHE = Math.max(CACHE_BYTES, Math.min(Math.ceil(1.25 * s.sizeC * layer), 0.2 * mem, 2048 * 1024 * 1024));
+  }
   const getChunk = async (ds, offs) => {
     const key = `${ds.addr}:${offs.join(',')}`;
     if (cache.has(key)) { const v = cache.get(key); cache.delete(key); cache.set(key, v); return v; }
     const v = await h5.chunk(ds, offs);
     cache.set(key, v); cached += v ? v.byteLength : 0;
-    while (cached > CACHE_BYTES && cache.size > 1) { const [k, old] = cache.entries().next().value; cache.delete(k); cached -= old ? old.byteLength : 0; }
+    while (cached > CACHE && cache.size > 1) { const [k, old] = cache.entries().next().value; cache.delete(k); cached -= old ? old.byteLength : 0; }
     return v;
   };
 

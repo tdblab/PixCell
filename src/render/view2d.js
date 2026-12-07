@@ -45,8 +45,9 @@ export class View2D {
   }
 
   // planes: Uint16Array per channel (W x H, 0..65535)
-  setPlanes(planes, W, H) {
+  setPlanes(planes, W, H, dispW = W, dispH = H) {
     const { gl, caps } = this.ctx;
+    this.dispW = dispW; this.dispH = dispH;
     const C = Math.min(MAX_CH, planes.length);
     const levels = Math.floor(Math.log2(Math.max(W, H))) + 1;
     if (!this.tex || this.W !== W || this.H !== H || this.C !== C) {
@@ -88,7 +89,7 @@ export class View2D {
     gl.bindVertexArray(this.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.lut); gl.uniform1i(u.uLuts, 1);
-    gl.uniform2f(u.uSize, this.W, this.H);
+    gl.uniform2f(u.uSize, this.dispW || this.W, this.dispH || this.H);
     gl.uniform2f(u.uOffset, view.offX, view.offY);
     gl.uniform1f(u.uScale, view.scale);
     gl.uniform2f(u.uFrag0, tile.x, tile.y);

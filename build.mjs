@@ -1,4 +1,4 @@
-// Builds PixCell into one self-contained page: dist/index.html (no server, no internet needed after loading).
+// Builds PixxCell into one self-contained page: dist/index.html (no server, no internet needed after loading).
 import * as esbuild from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 

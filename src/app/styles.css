@@ -22,6 +22,8 @@ canvas.ov:active { cursor: grabbing; }
 .brand { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 11px; height: 46px; }
 .wm { font-weight: 650; font-size: 17px; letter-spacing: 0.2px; }
 .wm b, h1 b { color: var(--cyan); font-weight: 700; }
+.wm .xx, h1 .xx { opacity: 0.55; font-weight: 400; margin: 0 1px; }
+h1 .wv { font-weight: 400; opacity: 0.75; font-size: 0.6em; }
 .filechip { display: flex; align-items: center; gap: 6px; margin-left: 6px; padding: 5px 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); cursor: pointer; max-width: 320px; color: var(--mute); }
 .filechip:hover { color: var(--text); border-color: var(--line2); }
 .fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -127,8 +129,9 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .bottom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 10px; z-index: 4; max-width: calc(100vw - 380px); }
 .withpanel .bottom { left: calc(50% - 173px); }
 .zbar { display: flex; align-items: center; gap: 8px; }
-.zr { width: 220px; }
-.zl { color: var(--mute); min-width: 62px; font-size: 12px; }
+.zbar .zr { width: 220px; flex: none; }
+.zl { color: var(--mute); width: 64px; flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes pnpulse { 50% { opacity: 0.35; } }
 .lbl { color: var(--mute); font-family: var(--mono); }
 .tools { display: flex; align-items: center; gap: 2px; }
 .sep { width: 1px; height: 22px; background: var(--line2); margin: 0 6px; }
@@ -232,7 +235,7 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
   .side { top: auto; bottom: 74px; left: 12px; right: 12px; width: auto; height: 46vh; }
   .withpanel .bottom, .bottom { left: 50%; max-width: calc(100vw - 24px); }
   .readout { display: none; }
-  .zr { width: 120px; }
+  .zbar .zr { width: 120px; }
   .help { grid-template-columns: 1fr; }
   .help nav { display: none; }
   .fn { max-width: 140px; }
@@ -251,3 +254,9 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
 .rotbtns .btn { gap: 5px; }
 .rotbtns .btn.on { border-color: var(--cyan); color: var(--cyan); }
 .rotbtns .btn:disabled { opacity: 0.4; cursor: default; }
+
+.hcode { background: rgba(255,255,255,.04); border: 1px solid rgba(62,230,224,.35); border-radius: 10px; padding: 10px 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; color: #fff; white-space: pre-wrap; word-break: break-all; margin: 10px 0; }
+.htable { overflow-x: auto; margin: 10px 0; }
+.htable table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.htable th { text-align: left; color: var(--cyan); font-weight: 600; border-bottom: 1px solid rgba(62,230,224,.35); padding: 6px 8px; }
+.htable td { border-bottom: 1px solid rgba(255,255,255,.07); padding: 5px 8px; vertical-align: top; }

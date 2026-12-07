@@ -16,12 +16,28 @@ function getWorker() {
     pending.delete(m.reqId);
     if (m.ok) p.res(m.result); else p.rej(new Error(m.error));
   };
-  worker.onerror = (e) => console.error('PixCell loader error', e);
+  // the reader stopped (most often: the browser ran out of memory). Fail every waiting request with a clear message
+  // instead of leaving a progress bar at 0% forever.
+  const dead = (e) => {
+    console.error('PixxCell loader error', e);
+    for (const [, p] of pending) p.rej(new Error('the file reader stopped, most likely because the computer or browser ran out of memory. Reload the page, open the file again and keep Detail at Standard or High.'));
+    pending.clear();
+    try { worker.terminate(); } catch {}
+    worker = null;
+  };
+  worker.onerror = dead;
+  worker.onmessageerror = dead;
   return worker;
 }
 function call(type, payload = {}, onProgress) {
   const reqId = ++seq;
-  return new Promise((res, rej) => { pending.set(reqId, { res, rej, onProgress }); getWorker().postMessage({ type, reqId, ...payload }); });
+  return new Promise((res, rej) => { pending.set(reqId, { res, rej, onProgress, type }); getWorker().postMessage({ type, reqId, ...payload }); });
+}
+
+// stop the running file loads (the Cancel button under the progress bar)
+export function cancelLoads() {
+  if (!worker) return;
+  for (const [reqId, p] of pending) if (p.type === 'load') worker.postMessage({ type: 'cancel', target: reqId });
 }
 
 export async function openFile(file) {
@@ -154,9 +170,9 @@ export function makeDemo() {
   const vols = [toU16(nuc, 0.02, 0.35), toU16(cyt, 0.025, 0.3), toU16(spot, 0.02, 0.25)];
   const hist = (v) => { const h = new Uint32Array(4096); for (let i = 0; i < v.length; i++) h[v[i] >> 4]++; return h; };
   const mip = (v) => { const m = new Uint16Array(X * Y); for (let z = 0; z < Z; z++) for (let i = 0; i < X * Y; i++) { const x = v[z * X * Y + i]; if (x > m[i]) m[i] = x; } return m; };
-  const series = { name: 'PixCell demo', sizeX: X, sizeY: Y, sizeZ: Z, sizeC: 3, sizeT: 1, dtype: 'uint16', bits: 16, physical: { x: 0.2, y: 0.2, z: 0.5 },
+  const series = { name: 'PixxCell demo', sizeX: X, sizeY: Y, sizeZ: Z, sizeC: 3, sizeT: 1, dtype: 'uint16', bits: 16, physical: { x: 0.2, y: 0.2, z: 0.5 },
     channels: [{ name: 'Nuclei (DAPI)', color: '#4F7BFF', emission: 461 }, { name: 'Cell outline', color: '#3DFF7A', emission: 520 }, { name: 'mRNA spots', color: '#FF3DF0', emission: 590 }], objective: { na: 1.4, magnification: 60 } };
-  const file = { id: 'demo', name: 'PixCell_demo_cells.tif', size: N * 6, format: 'Demo (made in your browser)', series: [series], demo: true };
+  const file = { id: 'demo', name: 'PixxCell_demo_cells.tif', size: N * 6, format: 'Demo (made in your browser)', series: [series], demo: true };
   const loaded = { channels: vols.map((v, c) => { const m = mip(v); return { c, vol: v, mip: m, hist: hist(m), volHist: hist(v), rawScale: 65535, rawOffset: 0 }; }), vdims: [X, Y, Z], factors: { fxy: 1, fz: 1, f2: 1 }, pdims: [X, Y] };
   return { file, loaded };
 }

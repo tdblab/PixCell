@@ -1,4 +1,4 @@
-// Builds dist/manual.html: the full illustrated PixCell manual (same text as the Help inside the app, plus
+// Builds dist/manual.html: the full illustrated PixxCell manual (same text as the Help inside the app, plus
 // screenshots). One self-contained page: pictures are embedded, so it works on GitHub Pages and offline.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { MANUAL, ILLUSTRATIONS } from './src/app/help.js';
@@ -18,7 +18,9 @@ const sections = MANUAL.map((sec) => {
   const parts = sec.blocks.filter((b) => !(sec.id === 'screen' && b.list)).map((b) => b.p ? `<p>${rich(b.p)}</p>`
     : b.list ? `<ul>${b.list.map((li) => `<li>${rich(li)}</li>`).join('')}</ul>`
     : b.tip ? `<div class="tip"><span>i</span><div>${rich(b.tip)}</div></div>`
-    : b.ill ? `<div class="ill">${ILLUSTRATIONS[b.ill]}</div>` : '');
+    : b.ill ? `<div class="ill">${ILLUSTRATIONS[b.ill]}</div>`
+    : b.code ? `<pre class="code">${esc(b.code)}</pre>`
+    : b.table ? `<div class="tbl"><table><thead><tr>${b.table.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map((r) => `<tr>${r.map((c) => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '');
   const shots = (SHOTS[sec.id] || []).map((s) => figure(s, ++fig));
   const legend = sec.id === 'screen' ? `<ol class="legend">${SCREEN_LEGEND.map((t) => `<li>${rich(t)}</li>`).join('')}</ol>` : '';
   const body = sec.id === 'screen' ? [...shots, legend, ...parts] : [...parts, ...shots];
@@ -27,8 +29,8 @@ const sections = MANUAL.map((sec) => {
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixCell manual · view microscope images in your browser</title>
-<meta name="description" content="The illustrated PixCell manual, written for people new to microscopy. Designed by Tirtha Das Banerjee.">
+<title>PixxCell Viewer manual · view microscope images in your browser</title>
+<meta name="description" content="The illustrated PixxCell Viewer manual, written for people new to microscopy. Designed by Tirtha Das Banerjee.">
 <style>
 :root{--bg:#07080B;--card:#0f1217;--line:rgba(255,255,255,.08);--text:#e6e8ee;--mute:#9aa1b0;--cyan:#3EE6E0}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -58,19 +60,23 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 .quick i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--cyan);color:#032423;font-weight:800;margin-bottom:6px}
 .quick > div > b{display:block;margin-bottom:4px}.quick small{color:var(--mute);font-size:13.5px;line-height:1.5;display:block}
 ol.legend li::marker{color:var(--cyan);font-weight:800}
+pre.code{background:var(--card);border:1px solid rgba(62,230,224,.35);border-radius:12px;padding:14px 16px;overflow-x:auto;font:15px/1.5 ui-monospace,Consolas,monospace;color:#fff;white-space:pre-wrap;word-break:break-all}
+.tbl{overflow-x:auto;margin:16px 0}.tbl table{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th{text-align:left;color:var(--cyan);font-weight:700;border-bottom:1px solid rgba(62,230,224,.35);padding:8px 10px}
+.tbl td{color:#c8cdd8;border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
 footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var(--line);font-size:14px}
 @media(max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}.quick{grid-template-columns:1fr 1fr}}
 @media print{nav,.cta{display:none}.wrap{grid-template-columns:1fr}body{background:#fff;color:#111}p,li{color:#222}b{color:#000}}
 </style></head><body>
-<header><div class="brand">${logo}<span>Pix<b>Cell</b> manual</span></div>
+<header><div class="brand">${logo}<span>Pixx<b>Cell</b> Viewer manual</span></div>
 <p>A simple, illustrated guide to looking at microscope images in 2D and 3D in your web browser. No microscopy or computer experience needed.</p>
-<a class="cta" href="index.html">Open PixCell</a></header>
+<a class="cta" href="index.html">Open PixxCell Viewer</a></header>
 <div class="wrap"><nav><a href="#quick">Quick start</a>${MANUAL.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}</nav>
 <main>
 <section id="quick"><h2>Quick start in four steps</h2><div class="quick">${QUICK_START.map((q, i) => `<div><i>${i + 1}</i><b>${esc(q[0])}</b><small>${rich(q[1])}</small></div>`).join('')}</div></section>
 ${sections.join('\n')}
 </main></div>
-<footer>PixCell · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source · Runs entirely in your browser</footer>
+<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source · Runs entirely in your browser</footer>
 </body></html>`;
 writeFileSync('dist/manual.html', html);
 console.log(`built dist/manual.html  ${(html.length / 1024 / 1024).toFixed(1)} MB, ${fig} figures`);

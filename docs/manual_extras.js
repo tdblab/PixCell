@@ -1,8 +1,8 @@
 // Screenshots, the labels of the "screen at a glance" picture and the quick start, used by the manual page
 // (manual.html) and the Word manual.
 export const SHOTS = {
-  start: [{ img: 'welcome', caption: 'The PixCell start page. Drop files anywhere on the page, click **Open files**, or click **Try the demo**.' }],
-  screen: [{ img: 'screen_labeled', caption: 'The PixCell screen. The numbers are explained below.' }],
+  start: [{ img: 'welcome', caption: 'The PixxCell start page. Drop files anywhere on the page, click **Open files**, or click **Try the demo**.' }],
+  screen: [{ img: 'screen_labeled', caption: 'The PixxCell screen. The numbers are explained below.' }],
   view2d: [{ img: '2d_plane', caption: 'One plane of a Z-stack. The slider at the bottom moves through the planes; **Max** switches back to the maximum projection.' }],
   channels: [
     { img: 'picker', caption: 'Choosing a color or a lookup table for a channel.' },
@@ -18,7 +18,7 @@ export const SHOTS = {
   snap: [{ img: 'snapshot', caption: 'The Save picture window.' }],
   video: [{ img: 'video', caption: 'The Record video window: pick a movement, the length and the size, then click Record.' }],
   compat: [{ img: 'info', caption: 'The Info tab shows what the file says about itself, and what is drawing the image (graphics card or processor).' }],
-  faq: [{ img: 'help', caption: 'This guide is also inside PixCell: click the **?** at the top right, or press H.' }],
+  faq: [{ img: 'help', caption: 'This guide is also inside PixxCell: click the **?** at the top right, or press H.' }],
 };
 
 export const SCREEN_LEGEND = [

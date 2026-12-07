@@ -4,9 +4,39 @@ import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Target } from 'mp4-muxer';
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmTarget } from 'webm-muxer';
 import { quat } from '../render/math.js';
 
-async function pickCodec(W, H, fps, bitrate) {
+// Some encoders (Firefox on Windows) send frames without the decoder setup the MP4 file needs. These helpers
+// rebuild it from the H.264 parameter sets (SPS/PPS) inside the first key frame.
+function nalUnits(b) {
+  // length-prefixed form, when the lengths tile the whole buffer exactly
+  const lp = []; let i = 0;
+  while (i + 4 <= b.length) { const n = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; if (!n || i + 4 + n > b.length) break; lp.push(b.subarray(i + 4, i + 4 + n)); i += 4 + n; }
+  if (i === b.length && lp.length) return { annexb: false, units: lp };
+  const out = []; let start = -1; i = 0;   // otherwise start-code form
+  while (i + 2 < b.length) {
+    if (b[i] === 0 && b[i + 1] === 0 && b[i + 2] === 1) {
+      if (start >= 0) { let e = i; while (e > start && b[e - 1] === 0) e--; out.push(b.subarray(start, e)); }
+      i += 3; start = i;
+    } else i++;
+  }
+  if (start >= 0 && start < b.length) out.push(b.subarray(start));
+  return { annexb: true, units: out };
+}
+function lengthPrefixed(units) {
+  const out = new Uint8Array(units.reduce((a, u) => a + 4 + u.length, 0));
+  let o = 0;
+  for (const u of units) { out[o] = u.length >>> 24; out[o + 1] = (u.length >> 16) & 255; out[o + 2] = (u.length >> 8) & 255; out[o + 3] = u.length & 255; out.set(u, o + 4); o += 4 + u.length; }
+  return out;
+}
+function avcConfig(sps, pps) {
+  const b = new Uint8Array(11 + sps.length + pps.length);
+  b.set([1, sps[1], sps[2], sps[3], 0xff, 0xe1, sps.length >> 8, sps.length & 255]); b.set(sps, 8);
+  const o = 8 + sps.length; b.set([1, pps.length >> 8, pps.length & 255], o); b.set(pps, o + 3);
+  return b;
+}
+
+async function pickCodec(W, H, fps, bitrate, webmOnly = false) {
   if (typeof VideoEncoder === 'undefined') return null;
-  const tries = [
+  const tries = webmOnly ? [['vp09.00.51.08', 'webm'], ['vp09.00.41.08', 'webm'], ['vp8', 'webm']] : [
     ['avc1.640034', 'mp4'], ['avc1.640033', 'mp4'], ['avc1.640028', 'mp4'], ['avc1.4d0034', 'mp4'], ['avc1.42003e', 'mp4'],
     ['vp09.00.51.08', 'webm'], ['vp09.00.41.08', 'webm'], ['vp8', 'webm'],
   ];
@@ -20,22 +50,60 @@ async function pickCodec(W, H, fps, bitrate) {
 }
 
 // frame(i) must return a canvas (OffscreenCanvas or HTMLCanvasElement) of size W x H holding frame i
-export async function recordVideo({ W, H, fps, frames, frame, onProgress, isCancelled, quality = 'high' }) {
+export async function recordVideo(args) {
+  try { return await encodeVideo(args); }
+  catch (e) {
+    if (!e.noSetup) throw e;
+    return await encodeVideo({ ...args, webmOnly: true });   // H.264 without a usable setup: make WebM instead
+  }
+}
+
+async function encodeVideo({ W, H, fps, frames, frame, onProgress, isCancelled, quality = 'high', webmOnly = false }) {
   W -= W % 2; H -= H % 2;   // encoders need even sizes
   const bitrate = Math.round(W * H * fps * (quality === 'high' ? 0.22 : 0.12));
-  const pick = await pickCodec(W, H, fps, bitrate);
+  const pick = await pickCodec(W, H, fps, bitrate, webmOnly);
   if (!pick) return recordWithMediaRecorder({ W, H, fps, frames, frame, onProgress, isCancelled });
   const target = pick.container === 'mp4' ? new Mp4Target() : new WebmTarget();
   const muxer = pick.container === 'mp4'
     ? new Mp4Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' })
     : new WebmMuxer({ target, video: { codec: pick.config.codec.startsWith('vp8') ? 'V_VP8' : 'V_VP9', width: W, height: H, frameRate: fps } });
   let failure = null;
-  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failure = e; } });
-  enc.configure(pick.config);
   const dur = Math.round(1e6 / fps);
+  const isMp4 = pick.container === 'mp4';
+  // The MP4 decoder setup is built from the parameter sets (SPS/PPS) in the first key frame, because some
+  // browsers send none (Firefox on Windows) or a damaged one (Firefox on Linux adds a stray byte).
+  let setup = null, encCfg = null;
+  const output = (chunk, meta) => {
+    if (!isMp4) { muxer.addVideoChunk(chunk, meta); return; }
+    if (meta && meta.decoderConfig && !encCfg) encCfg = meta.decoderConfig;
+    const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+    const { annexb, units } = nalUnits(data);
+    let m;
+    if (!setup) {
+      const sps = units.find((u) => (u[0] & 31) === 7), pps = units.find((u) => (u[0] & 31) === 8);
+      if (sps && pps) setup = { ...(encCfg || {}), codec: 'avc1.' + [...sps.subarray(1, 4)].map((x) => x.toString(16).padStart(2, '0')).join(''), codedWidth: W, codedHeight: H, description: avcConfig(sps, pps) };
+      else if (encCfg) setup = encCfg;
+      else { const e = new Error('The video encoder gave no setup data.'); e.noSetup = true; throw e; }
+      m = { decoderConfig: setup };
+    }
+    held.push({ data: annexb ? lengthPrefixed(units) : data, type: chunk.type, pts: chunk.timestamp, meta: m });
+  };
+  // MP4 samples are written at the end, so frames the encoder sent out of order (Firefox uses B-frames) get
+  // correct decode times: decode slot n is shifted by the largest reorder delay so no frame decodes after it shows.
+  const held = [];
+  const writeHeld = () => {
+    let D = 0;
+    held.forEach((h, n) => { D = Math.max(D, Math.ceil(n - h.pts / dur - 1e-6)); });
+    held.forEach((h, n) => {
+      const dts = n * dur, pts = h.pts + D * dur;
+      muxer.addVideoChunkRaw(h.data, h.type, pts, dur, h.meta, pts - dts);
+    });
+  };
+  const enc = new VideoEncoder({ output: (chunk, meta) => { try { output(chunk, meta); } catch (e) { failure = failure || e; } }, error: (e) => { failure = e; } });
+  enc.configure(pick.config);
   for (let i = 0; i < frames; i++) {
     if (isCancelled && isCancelled()) { try { enc.close(); } catch { /* closed */ } return null; }
-    if (failure) throw failure;
+    if (failure) { try { enc.close(); } catch { /* closed */ } throw failure; }
     const cv = await frame(i);
     const vf = new VideoFrame(cv, { timestamp: i * dur, duration: dur });
     enc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
@@ -45,6 +113,7 @@ export async function recordVideo({ W, H, fps, frames, frame, onProgress, isCanc
   }
   await enc.flush();
   if (failure) throw failure;
+  if (isMp4) writeHeld();
   muxer.finalize();
   const mime = pick.container === 'mp4' ? 'video/mp4' : 'video/webm';
   return { blob: new Blob([target.buffer], { type: mime }), ext: pick.container, codec: pick.config.codec };
