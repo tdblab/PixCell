@@ -1,4 +1,4 @@
-// PixCell loader worker: opens microscopy files with the shared readers and prepares display data.
+// PixxCell loader worker: opens microscopy files with the shared readers and prepares display data.
 // Every channel is converted to 16-bit "normalized" values (0..65535 = full range of the file's data type), so the
 // graphics card can show the full bit depth with smooth filtering. Nothing leaves the computer.
 import { BlobSource } from '../io/source.js';

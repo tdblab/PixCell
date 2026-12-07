@@ -1,7 +1,7 @@
 {
-  "name": "pixcell",
+  "name": "pixxcell-viewer",
   "version": "1.0.0",
-  "description": "PixCell: view microscope images in 2D and 3D in your web browser",
+  "description": "PixxCell Viewer: view microscope images in 2D and 3D in your web browser",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"

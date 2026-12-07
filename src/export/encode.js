@@ -16,7 +16,7 @@ export function encodeBMP(rgba, W, H) {
 }
 
 // dpi: written as XResolution / YResolution; pixelUm: if given, also stored as an ImageJ-style description
-export function encodeTIFF(rgba, W, H, { dpi = 300, pixelUm = null, description = 'PixCell' } = {}) {
+export function encodeTIFF(rgba, W, H, { dpi = 300, pixelUm = null, description = 'PixxCell' } = {}) {
   const desc = pixelUm ? `ImageJ=1.54\nunit=micron\n${description}\n` : description + '\n';
   const descBytes = new TextEncoder().encode(desc + '\0');
   const nTags = 13, ifdSize = 2 + nTags * 12 + 4;

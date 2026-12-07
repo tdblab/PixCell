@@ -22,6 +22,8 @@ canvas.ov:active { cursor: grabbing; }
 .brand { display: flex; align-items: center; gap: 9px; padding: 7px 10px 7px 11px; height: 46px; }
 .wm { font-weight: 650; font-size: 17px; letter-spacing: 0.2px; }
 .wm b, h1 b { color: var(--cyan); font-weight: 700; }
+.wm .xx, h1 .xx { opacity: 0.55; font-weight: 400; margin: 0 1px; }
+h1 .wv { font-weight: 400; opacity: 0.75; font-size: 0.6em; }
 .filechip { display: flex; align-items: center; gap: 6px; margin-left: 6px; padding: 5px 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); cursor: pointer; max-width: 320px; color: var(--mute); }
 .filechip:hover { color: var(--text); border-color: var(--line2); }
 .fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

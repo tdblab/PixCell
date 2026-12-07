@@ -224,7 +224,7 @@ export function App() {
       {!info && !loading && <Welcome onOpen={() => fileInput.current.click()} onDemo={openDemo} />}
 
       <header class="top">
-        <div class="brand glass"><button class="homebtn" onClick={goHome} title="Home"><Logo /><span class="wm">Pix<b>Cell</b></span></button>
+        <div class="brand glass"><button class="homebtn" onClick={goHome} title="Home"><Logo /><span class="wm">Pix<span class="xx">x</span><b>Cell</b></span></button>
           {files.length > 0 && <button class="filechip" onClick={() => setMenu(!menu)} title="Files"><Icon n="file" size={15} /><span class="fn">{activeFile ? activeFile.name : 'Files'}</span><Icon n="chevron" size={14} /></button>}
           {!files.length && <button class="btn ghost sm" onClick={() => fileInput.current.click()}><Icon n="open" size={15} /> Open</button>}
         </div>
@@ -299,7 +299,7 @@ function Welcome({ onOpen, onDemo }) {
     <div class="welcome">
       <div class="wcard">
         <div class="wlogo"><Logo size={64} /></div>
-        <h1>Pix<b>Cell</b></h1>
+        <h1>Pix<span class="xx">x</span><b>Cell</b> <span class="wv">Viewer</span></h1>
         <p class="wsub">See your microscope images in 2D and 3D, right in the browser.</p>
         <div class="wdrop" onClick={onOpen} role="button" tabIndex={0}>
           <Icon n="open" size={30} />
@@ -481,7 +481,7 @@ function SnapDialog({ viewer, info, mode, onClose, say }) {
       else {
         const px = cv.getContext('2d').getImageData(0, 0, W, H).data;
         const umpp = info.calibrated && mode === '2d' && size === 'native' ? v.umPerPixel2D() * v.rotBox(v.pW, v.pH)[0] / W : null;
-        blob = fmt === 'tif' ? encodeTIFF(px, W, H, { pixelUm: umpp, description: `PixCell ${mode} view of ${info.name}` }) : encodeBMP(px, W, H);
+        blob = fmt === 'tif' ? encodeTIFF(px, W, H, { pixelUm: umpp, description: `PixxCell ${mode} view of ${info.name}` }) : encodeBMP(px, W, H);
       }
       download(blob, `${stem(info.name)}_${mode}_${W}x${H}.${fmt}`);
       say(`Saved ${W} × ${H} ${fmt.toUpperCase()} (${(blob.size / 2 ** 20).toFixed(1)} MB).`);
@@ -584,7 +584,7 @@ function HelpDialog({ onClose }) {
     <div class="modalwrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="help glass">
         <nav>
-          <div class="hbrand"><Logo size={22} /> <span>PixCell guide</span></div>
+          <div class="hbrand"><Logo size={22} /> <span>PixxCell Viewer guide</span></div>
           {MANUAL.map((s) => <button key={s.id} class={sec === s.id ? 'on' : ''} onClick={() => go(s.id)}>{s.title}</button>)}
           <a class="hlink" href="manual.html" target="_blank" rel="noopener">Open the full illustrated manual</a>
           <a class="hlink" href={SITE} target="_blank" rel="noopener">Designed by Tirtha Das Banerjee</a>

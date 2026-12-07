@@ -1,4 +1,4 @@
-// Builds dist/manual.html: the full illustrated PixCell manual (same text as the Help inside the app, plus
+// Builds dist/manual.html: the full illustrated PixxCell manual (same text as the Help inside the app, plus
 // screenshots). One self-contained page: pictures are embedded, so it works on GitHub Pages and offline.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { MANUAL, ILLUSTRATIONS } from './src/app/help.js';
@@ -27,8 +27,8 @@ const sections = MANUAL.map((sec) => {
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixCell manual · view microscope images in your browser</title>
-<meta name="description" content="The illustrated PixCell manual, written for people new to microscopy. Designed by Tirtha Das Banerjee.">
+<title>PixxCell Viewer manual · view microscope images in your browser</title>
+<meta name="description" content="The illustrated PixxCell Viewer manual, written for people new to microscopy. Designed by Tirtha Das Banerjee.">
 <style>
 :root{--bg:#07080B;--card:#0f1217;--line:rgba(255,255,255,.08);--text:#e6e8ee;--mute:#9aa1b0;--cyan:#3EE6E0}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -64,13 +64,13 @@ footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var
 </style></head><body>
 <header><div class="brand">${logo}<span>Pix<b>Cell</b> manual</span></div>
 <p>A simple, illustrated guide to looking at microscope images in 2D and 3D in your web browser. No microscopy or computer experience needed.</p>
-<a class="cta" href="index.html">Open PixCell</a></header>
+<a class="cta" href="index.html">Open PixxCell Viewer</a></header>
 <div class="wrap"><nav><a href="#quick">Quick start</a>${MANUAL.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}</nav>
 <main>
 <section id="quick"><h2>Quick start in four steps</h2><div class="quick">${QUICK_START.map((q, i) => `<div><i>${i + 1}</i><b>${esc(q[0])}</b><small>${rich(q[1])}</small></div>`).join('')}</div></section>
 ${sections.join('\n')}
 </main></div>
-<footer>PixCell · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source · Runs entirely in your browser</footer>
+<footer>PixxCell Viewer · Designed by <a href="https://tirthadasbanerjee.com" target="_blank" rel="noopener">Tirtha Das Banerjee</a> · Free and open source · Runs entirely in your browser</footer>
 </body></html>`;
 writeFileSync('dist/manual.html', html);
 console.log(`built dist/manual.html  ${(html.length / 1024 / 1024).toFixed(1)} MB, ${fig} figures`);
