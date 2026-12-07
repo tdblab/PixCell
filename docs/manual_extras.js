@@ -18,7 +18,6 @@ export const SHOTS = {
   snap: [{ img: 'snapshot', caption: 'The Save picture window.' }],
   video: [{ img: 'video', caption: 'The Record video window: pick a movement, the length and the size, then click Record.' }],
   compat: [{ img: 'info', caption: 'The Info tab shows what the file says about itself, and what is drawing the image (graphics card or processor).' }],
-  faq: [{ img: 'help', caption: 'This guide is also inside PixxCell: click the **?** at the top right, or press H.' }],
 };
 
 export const SCREEN_LEGEND = [

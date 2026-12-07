@@ -4,10 +4,12 @@ import { openFile, loadSeries, loadPlane, cancelLoads, defaultChannels, autoLeve
 import { ACCEPT, SUPPORTED } from '../io/index.js';
 import { encodeBMP, encodeTIFF, canvasToBlob, download } from '../export/encode.js';
 import { recordVideo, VIDEO_PRESETS, presetCamera } from '../export/video.js';
-import { MANUAL, ILLUSTRATIONS } from './help.js';
-import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress, Rich } from './ui.jsx';
+import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker, Progress } from './ui.jsx';
 
 const SITE = 'https://tirthadasbanerjee.com';
+// Help opens the full illustrated manual. It sits next to the app on the website; a copy opened from a local
+// file uses the online manual instead.
+const openManual = () => window.open(/^https?:/.test(location.protocol) ? 'manual.html' : `${SITE}/PixxCell/manual.html`, '_blank', 'noopener');
 const stem = (n) => (n || 'image').replace(/\.ome\.tiff?$/i, '').replace(/\.[^.]+$/, '');
 const fmtRaw = (v) => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toLocaleString('en-US') : v.toFixed(3));
 const DEFAULT_OPTS = { bg: 'black', smooth: true, blend: 'add', mode3d: 0, quality: 'balanced', zScale: 1, brightness: 1, box: true, cut: 0.2, ortho: false, clipMin: [0, 0, 0], clipMax: [1, 1, 1], scalebar: true };
@@ -221,7 +223,7 @@ export function App() {
       if (e.key === 'Escape') { setDialog(null); setPicker(null); setMenu(false); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === 'h' || k === '?') setDialog((d) => (d === 'help' ? null : 'help'));
+      if (k === 'h' || k === '?') openManual();
       if (!info) return;
       if (k === '1') setMode('2d'); else if (k === '2') setMode('slices'); else if (k === '3') setMode('3d');
       else if (k === 'f') viewer.current.fit();
@@ -272,7 +274,7 @@ export function App() {
         {menu && <FileMenu files={files} active={active} onPick={(id) => activate(id, 0, 0)} onSeries={(si) => activate(active.id, si, 0)} onClose={closeFile} onOpen={() => fileInput.current.click()} onDemo={openDemo} onDismiss={() => setMenu(false)} />}
         {info && <div class="modes glass"><Seg value={mode} onChange={setMode} options={[['2d', '2D', 'Flat view (1)'], ['slices', 'Slices', 'Three cuts through the stack (2)'], ['3d', '3D', 'Volume view (3)']]} /><Q k={mode === 'slices' ? 'slices' : 'mode3d'} text={mode === '2d' ? 'The 2D view shows one plane or the maximum projection at full resolution. Slices cuts through the stack from three sides. 3D shows the whole volume, which you can turn with the mouse.' : undefined} side="right" /></div>}
         <div class="acts glass">
-          <button class="ib" title="Help (H)" onClick={() => setDialog('help')}><Icon n="help" /></button>
+          <button class="ib" title="Open the manual (H)" onClick={openManual}><Icon n="help" /></button>
           <button class="ib" title="Full screen" onClick={fullscreen}><Icon n="full" /></button>
           {info && <button class={'ib' + (panel ? ' on' : '')} title="Side panel" onClick={() => setPanel(!panel)}><Icon n="panel" /></button>}
         </div>
@@ -321,7 +323,6 @@ export function App() {
       {toast && <div class={'toast glass ' + toast.kind} onClick={() => setToast(null)}>{toast.msg}</div>}
       {dialog === 'snap' && info && <SnapDialog viewer={viewer} info={info} mode={mode} onClose={() => setDialog(null)} say={say} />}
       {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say} />}
-      {dialog === 'help' && <HelpDialog onClose={() => setDialog(null)} />}
       <input ref={fileInput} type="file" multiple accept={ACCEPT} style={{ display: 'none' }} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
     </div>
   );
@@ -617,38 +618,6 @@ function PresetIcon({ id }) {
 }
 
 // ------------------------------------------------------------------ help (the manual, inside the app)
-function HelpDialog({ onClose }) {
-  const [sec, setSec] = useState(MANUAL[0].id);
-  const body = useRef(null);
-  const go = (id) => { setSec(id); const el = body.current && body.current.querySelector(`#h-${id}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  return (
-    <div class="modalwrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div class="help glass">
-        <nav>
-          <div class="hbrand"><Logo size={22} /> <span>PixxCell Viewer guide</span></div>
-          {MANUAL.map((s) => <button key={s.id} class={sec === s.id ? 'on' : ''} onClick={() => go(s.id)}>{s.title}</button>)}
-          <a class="hlink" href="manual.html" target="_blank" rel="noopener">Open the full illustrated manual</a>
-          <a class="hlink" href={SITE} target="_blank" rel="noopener">Designed by Tirtha Das Banerjee</a>
-        </nav>
-        <div class="hbody" ref={body}>
-          <button class="ib hclose" onClick={onClose} title="Close (Esc)"><Icon n="close" /></button>
-          {MANUAL.map((s) => (
-            <section key={s.id} id={`h-${s.id}`}>
-              <h2>{s.title}</h2>
-              {s.blocks.map((b, i) => b.p ? <p key={i}><Rich text={b.p} /></p>
-                : b.list ? <ul key={i}>{b.list.map((li, j) => <li key={j}><Rich text={li} /></li>)}</ul>
-                : b.tip ? <div key={i} class="htip"><Icon n="info" size={16} /><span><Rich text={b.tip} /></span></div>
-                : b.ill ? <div key={i} class="hill" dangerouslySetInnerHTML={{ __html: ILLUSTRATIONS[b.ill] }} />
-                : b.code ? <pre key={i} class="hcode">{b.code}</pre>
-                : b.table ? <div key={i} class="htable"><table><thead><tr>{b.table.head.map((h, j) => <th key={j}>{h}</th>)}</tr></thead><tbody>{b.table.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}><Rich text={c} /></td>)}</tr>)}</tbody></table></div> : null)}
-            </section>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Modal({ title, icon, onClose, children, wide }) {
   return (
     <div class="modalwrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
