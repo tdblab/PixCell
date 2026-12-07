@@ -1,18 +1,24 @@
-# PixCell
+# PixxCell Viewer
 
 **See your microscope images in 2D and 3D, right in your web browser.** Drop a file onto the page and it opens within seconds. There is nothing to install, and your images never leave your computer.
 
-### [Open PixCell](https://tirthadasbanerjee.com/PixCell/) · [Read the manual](https://tirthadasbanerjee.com/PixCell/manual.html) · [Watch the 2-minute video tutorial](tutorial/PixCell_tutorial_720p_small.mp4)
+### [Open PixxCell Viewer](https://tirthadasbanerjee.com/PixxCell/) · [Read the manual](https://tirthadasbanerjee.com/PixxCell/manual.html) · 
 
-![PixCell showing a 3D image stack](docs/jpg/3d_shaded.jpg)
+
+
+https://github.com/user-attachments/assets/5e424ea9-744c-4b0b-a899-667a2027c65e
+
+
+
+![PixxCell Viewer showing a 3D image stack](docs/jpg/3d_shaded.jpg)
 
 ## Get started in three steps
 
-1. Open **[PixCell](https://tirthadasbanerjee.com/PixCell/)** in Chrome, Edge, Firefox or Safari.
+1. Open **[PixxCell](https://tirthadasbanerjee.com/PixxCell/)** in Chrome, Edge, Firefox or Safari.
 2. Drag your image file onto the page, or click **Open files**. No file at hand? Click **Try the demo**.
 3. Look around: drag to turn the 3D view, scroll to zoom, and use the **Channels** panel on the right to change colors and contrast.
 
-Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H** at any time for the built-in guide, and click the PixCell logo to go back to the home screen.
+Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H** at any time for the built-in guide, and click the PixxCell logo to go back to the home screen.
 
 ## What you can do
 
@@ -22,39 +28,39 @@ Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H
 - **Channels:** hide or show each one, pick any color, and set the contrast with a histogram you can drag, or let **Auto** choose.
 - **Measure:** show a scale bar in micrometers, and measure any distance with the ruler.
 - **Save pictures** as PNG, JPEG, TIFF or BMP, at screen size or up to 8K for posters and papers.
-- **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom) and PixCell films and saves it at up to 4K.
+- **Make videos in one click:** pick a camera move (turntable, tumble, rock, orbit, zoom) and PixxCell films and saves it at up to 4K.
 
 | 2D view | Slices | Save a picture | Make a video |
 |---|---|---|---|
 | ![2D view](docs/jpg/2d.jpg) | ![Slices](docs/jpg/slices.jpg) | ![Save picture](docs/jpg/snapshot.jpg) | ![Record video](docs/jpg/video.jpg) |
 
-## Name your files so PixCell knows your genes
+## Name your files so PixxCell knows your genes
 
-If the microscope saved channel names in the file, PixCell uses them. If not, it reads them from the file name. Split the parts with underscores and write each gene with its dye:
+If the microscope saved channel names in the file, PixxCell uses them. If not, it reads them from the file name. Split the parts with underscores and write each gene with its dye:
 
 ```
 DAPI_sal-alexa546_fz4-alexa647_omb-alexa488_40x_oil.oir
 ```
 
-This gives the channels **DAPI**, **sal**, **fz4** and **omb**, each with a color close to its dye. For most confocal files, PixCell matches each gene to the right channel by the laser recorded in the file, so the order does not matter. Parts like `40x_oil`, `rep2` or `01` are skipped.
+This gives the channels **DAPI**, **sal**, **fz4** and **omb**, each with a color close to its dye. For most confocal files, PixxCell matches each gene to the right channel by the laser recorded in the file, so the order does not matter. Parts like `40x_oil`, `rep2` or `01` are skipped.
 
 A file with any other name, such as `image_0042.tif`, opens normally too. Its channels are called Channel 1, 2, 3, and you can click a name to change it. The manual explains all the naming options.
 
-## Files PixCell can open
+## Files PixxCell can open
 
 OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI and LSM; Nikon ND2; Leica LIF; Olympus OIR; Imaris IMS; Akoya QPTIFF; DeltaVision; MRC; and ordinary pictures (PNG, JPEG, BMP, WebP). For anything else (for example Olympus VSI or OIB, or Zeiss ZVI), open the file in Fiji and save it as OME-TIFF.
 
 ## Works everywhere
 
 - **Any modern browser:** Chrome, Edge, Firefox and Safari, on Windows, Mac, Linux, Chromebooks, iPads and Android tablets (with touch: drag and pinch).
-- **Any computer:** PixCell uses your graphics card when there is one, and your processor when there is not.
-- **Big files:** 2D always shows full resolution. For 3D, PixCell loads a version that fits your graphics card, and you can ask for more detail in the View tab.
+- **Any computer:** PixxCell uses your graphics card when there is one, and your processor when there is not.
+- **Big files:** 2D always shows full resolution. For 3D, PixxCell loads a version that fits your graphics card, and you can ask for more detail in the View tab.
 - **Private:** everything happens on your own computer. Your images are never uploaded anywhere.
-- **Offline:** download `index.html` from this repository and double-click it. PixCell then works without internet.
+- **Offline:** download `index.html` from this repository and double-click it. PixxCell then works without internet.
 
 ## For developers
 
-PixCell is a single static page built with Preact and esbuild. To build it from the source:
+PixxCell is a single static page built with Preact and esbuild. To build it from the source:
 
 ```
 npm install
