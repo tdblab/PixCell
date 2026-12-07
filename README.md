@@ -2,7 +2,13 @@
 
 **See your microscope images in 2D and 3D, right in your web browser.** Drop a file onto the page and it opens within seconds. There is nothing to install, and your images never leave your computer.
 
-### [Open PixxCell Viewer](https://tirthadasbanerjee.com/PixxCell/) · [Read the manual](https://tirthadasbanerjee.com/PixxCell/manual.html) · [Watch the 2-minute video tutorial](PixxCell_Viewer_tutorial_720p_small.mp4)
+### [Open PixxCell Viewer](https://tirthadasbanerjee.com/PixxCell/) · [Read the manual](https://tirthadasbanerjee.com/PixxCell/manual.html) · 
+
+
+
+https://github.com/user-attachments/assets/5e424ea9-744c-4b0b-a899-667a2027c65e
+
+
 
 ![PixxCell Viewer showing a 3D image stack](docs/jpg/3d_shaded.jpg)
 
