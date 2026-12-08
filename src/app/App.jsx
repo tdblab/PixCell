@@ -9,10 +9,30 @@ import { Icon, Logo, Q, Row, Seg, Toggle, Slider, Range2, Histogram, ColorPicker
 const SITE = 'https://tirthadasbanerjee.com';
 // Help opens the full illustrated manual. It sits next to the app on the website; a copy opened from a local
 // file uses the online manual instead.
+const ONLINE = /^https?:/.test(location.protocol) ? '' : `${SITE}/PixxCell/`;
 const openManual = () => window.open(/^https?:/.test(location.protocol) ? 'manual.html' : `${SITE}/PixxCell/manual.html`, '_blank', 'noopener');
 const stem = (n) => (n || 'image').replace(/\.ome\.tiff?$/i, '').replace(/\.[^.]+$/, '');
 const fmtRaw = (v) => (Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toLocaleString('en-US') : v.toFixed(3));
 const DEFAULT_OPTS = { bg: 'black', smooth: true, blend: 'add', mode3d: 0, quality: 'balanced', zScale: 1, brightness: 1, box: true, cut: 0.2, ortho: false, clipMin: [0, 0, 0], clipMax: [1, 1, 1], scalebar: true };
+
+// file endings PixxCell opens (used to pick the image files out of a dropped folder)
+const ACCEPT_EXT = SUPPORTED.flatMap((x) => x.ext);
+// every file inside dropped folders (and sub-folders)
+async function filesFromEntries(entries) {
+  const out = [];
+  const walk = async (en) => {
+    if (en.isFile) { try { out.push(await new Promise((res, rej) => en.file(res, rej))); } catch { /* unreadable */ } return; }
+    if (!en.isDirectory) return;
+    const rd = en.createReader();
+    for (;;) {
+      const batch = await new Promise((res) => rd.readEntries(res, () => res([])));
+      if (!batch.length) break;
+      for (const x of batch) await walk(x);
+    }
+  };
+  for (const en of entries) await walk(en);
+  return out;
+}
 
 export function App() {
   const canvasRef = useRef(null), overlayRef = useRef(null), viewer = useRef(null);
@@ -82,11 +102,21 @@ export function App() {
   const addFiles = async (list) => {
     const arr = [...list];
     if (!arr.length) return;
+    // an .nd file lists its images in separate files (<name>_w1DAPI.STK ...): keep those with it
+    const extras = new Map(), owned = new Set();
+    for (const nd of arr.filter((f) => /\.nd$/i.test(f.name))) {
+      const stem = nd.name.replace(/\.nd$/i, '').toLowerCase() + '_';
+      const mine = arr.filter((f) => f !== nd && !owned.has(f) && f.name.toLowerCase().startsWith(stem) && /\.(stk|tif|tiff)$/i.test(f.name));
+      mine.forEach((f) => owned.add(f));
+      extras.set(nd, mine);
+    }
     let first = null;
     for (const f of arr) {
+      if (owned.has(f)) continue;
       try {
         setLoading({ frac: 0, text: `Opening ${f.name}` });
-        const entry = await openFile(f);
+        const entry = await openFile(f, extras.get(f) || []);
+        if (entry.warning) say(entry.warning);
         data.current.files.set(entry.id, entry);
         setFiles((fs) => [...fs, { id: entry.id, name: entry.name, size: entry.size, format: entry.format, series: entry.series }]);
         if (!first) first = entry;
@@ -252,7 +282,17 @@ export function App() {
       if (!shown) { shown = true; setDrag(true); }
       clearTimeout(timer); timer = setTimeout(hide, 250);
     };
-    const drop = (e) => { if (!hasFiles(e)) return; e.preventDefault(); hide(); if (e.dataTransfer?.files?.length) addFilesRef.current(e.dataTransfer.files); };
+    const drop = (e) => {
+      if (!hasFiles(e)) return; e.preventDefault(); hide();
+      const dt = e.dataTransfer; if (!dt) return;
+      // dropped folders: open the image files inside them (the entries must be taken before any waiting)
+      const entries = [...(dt.items || [])].map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
+      if (!entries.some((en) => en.isDirectory)) { if (dt.files?.length) addFilesRef.current(dt.files); return; }
+      filesFromEntries(entries).then((list) => {
+        const ok = list.filter((f) => ACCEPT_EXT.some((x) => f.name.toLowerCase().endsWith(x)));
+        if (ok.length) addFilesRef.current(ok); else say('No microscope image files were found in that folder.', 'error');
+      });
+    };
     window.addEventListener('dragenter', over); window.addEventListener('dragover', over); window.addEventListener('drop', drop);
     return () => { clearTimeout(timer); window.removeEventListener('dragenter', over); window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
   }, []);
@@ -274,6 +314,7 @@ export function App() {
         {menu && <FileMenu files={files} active={active} onPick={(id) => activate(id, 0, 0)} onSeries={(si) => activate(active.id, si, 0)} onClose={closeFile} onOpen={() => fileInput.current.click()} onDemo={openDemo} onDismiss={() => setMenu(false)} />}
         {info && <div class="modes glass"><Seg value={mode} onChange={setMode} options={[['2d', '2D', 'Flat view (1)'], ['slices', 'Slices', 'Three cuts through the stack (2)'], ['3d', '3D', 'Volume view (3)']]} /><Q k={mode === 'slices' ? 'slices' : 'mode3d'} text={mode === '2d' ? 'The 2D view shows one plane or the maximum projection at full resolution. Slices cuts through the stack from three sides. 3D shows the whole volume, which you can turn with the mouse.' : undefined} side="right" /></div>}
         <div class="acts glass">
+          <button class="ib" title="Watch the 2-minute video tutorial" onClick={() => setDialog('tutorial')}><Icon n="play" /></button>
           <button class="ib" title="Open the manual (H)" onClick={openManual}><Icon n="help" /></button>
           <button class="ib" title="Full screen" onClick={fullscreen}><Icon n="full" /></button>
           {info && <button class={'ib' + (panel ? ' on' : '')} title="Side panel" onClick={() => setPanel(!panel)}><Icon n="panel" /></button>}
@@ -321,6 +362,7 @@ export function App() {
       {loading && <div class="loadwrap"><Progress frac={loading.frac} text={loading.text} onCancel={/^Reading|lighter/.test(loading.text || '') ? cancelLoads : null} /></div>}
       {drag && <div class="dropov"><div class="dropcard glass"><Icon n="open" size={40} /><div>Drop to open</div><small>Files stay on your computer</small></div></div>}
       {toast && <div class={'toast glass ' + toast.kind} onClick={() => setToast(null)}>{toast.msg}</div>}
+      {dialog === 'tutorial' && <TutorialDialog onClose={() => setDialog(null)} />}
       {dialog === 'snap' && info && <SnapDialog viewer={viewer} info={info} mode={mode} onClose={() => setDialog(null)} say={say} />}
       {dialog === 'video' && info && <VideoDialog viewer={viewer} info={info} mode={mode} mip={mip} showPlane={showPlane} showPlaneExact={showPlaneExact} z={z} onClose={() => setDialog(null)} say={say} />}
       <input ref={fileInput} type="file" multiple accept={ACCEPT} style={{ display: 'none' }} onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ''; }} />
@@ -615,6 +657,16 @@ function PresetIcon({ id }) {
     zsweep: <><path d="M10 14l14-6 14 6-14 6zM10 22l14 6 14-6M10 30l14 6 14-6" /></>,
   };
   return <svg class="picon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{paths[id]}</svg>;
+}
+
+// ------------------------------------------------------------------ video tutorial (plays the narrated video kept next to the app)
+function TutorialDialog({ onClose }) {
+  // the video has its captions built in
+  return (
+    <Modal title="Video tutorial (2 minutes)" icon="play" onClose={onClose} wide>
+      <video class="tutvid" src={ONLINE + 'PixxCell_Viewer_tutorial_1080p.mp4'} controls autoplay playsInline preload="auto" />
+    </Modal>
+  );
 }
 
 // ------------------------------------------------------------------ help (the manual, inside the app)

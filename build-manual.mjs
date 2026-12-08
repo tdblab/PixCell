@@ -65,7 +65,7 @@ pre.code{background:var(--card);border:1px solid rgba(62,230,224,.35);border-rad
 .tbl th{text-align:left;color:var(--cyan);font-weight:700;border-bottom:1px solid rgba(62,230,224,.35);padding:8px 10px}
 .tbl td{color:#c8cdd8;border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
 footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var(--line);font-size:14px}
-@media(max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}.quick{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:24px;padding:0 14px 60px}main,nav,section{min-width:0}header{padding:36px 16px 28px}header .brand{flex-direction:column;gap:8px;font-size:30px;line-height:1.15}header p{font-size:16px}p,li,td,b,code{overflow-wrap:anywhere}img,svg,video{max-width:100%;height:auto}nav{position:static;max-height:none}.quick{grid-template-columns:1fr 1fr}}
 @media print{nav,.cta{display:none}.wrap{grid-template-columns:1fr}body{background:#fff;color:#111}p,li{color:#222}b{color:#000}}
 </style></head><body>
 <header><div class="brand">${logo}<span>Pixx<b>Cell</b> Viewer manual</span></div>

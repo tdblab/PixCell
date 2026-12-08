@@ -64,6 +64,11 @@ export const FLUOROPHORES = [
   ['irfp', 0.713, '640nm (iRFP)', 640, 'iRFP'],
   ['draq5', 0.697, '640nm (DRAQ5)', 640, 'DRAQ5'],
   ['sytox', 0.523, '488nm (SYTOX Green)', 488, 'SYTOX Green'],
+  // Abberior STAR dyes (STED): maxima from the maker's data
+  ['star580', 0.607, '561nm (STAR 580)', 561, 'STAR 580'],
+  ['starorange', 0.616, '594nm (STAR ORANGE)', 594, 'STAR ORANGE'],
+  ['star635p', 0.654, '640nm (STAR 635P)', 640, 'STAR 635P'],
+  ['starred', 0.655, '640nm (STAR RED)', 640, 'STAR RED'],
 ];
 
 export const DYE = Object.fromEntries(FLUOROPHORES.map(([key, em, label, ex, display]) => [key, { key, em, label, ex, display }]));

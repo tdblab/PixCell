@@ -260,3 +260,5 @@ h1 { font-size: 46px; letter-spacing: -0.5px; margin: 18px 0 4px; font-weight: 7
 .htable table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .htable th { text-align: left; color: var(--cyan); font-weight: 600; border-bottom: 1px solid rgba(62,230,224,.35); padding: 6px 8px; }
 .htable td { border-bottom: 1px solid rgba(255,255,255,.07); padding: 5px 8px; vertical-align: top; }
+
+.tutvid { width: 100%; display: block; border-radius: 10px; background: #000; aspect-ratio: 16 / 9; }

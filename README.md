@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/5e424ea9-744c-4b0b-a899-667a2027c65e
 2. Drag your image file onto the page, or click **Open files**. No file at hand? Click **Try the demo**.
 3. Look around: drag to turn the 3D view, scroll to zoom, and use the **Channels** panel on the right to change colors and contrast.
 
-Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H** at any time for the built-in guide, and click the PixxCell logo to go back to the home screen.
+Not sure what a setting does? Rest your mouse on the **?** next to it. Press **H** (or the **?** at the top right) at any time to open the manual, and click the PixxCell logo to go back to the home screen.
 
 ## What you can do
 
@@ -48,7 +48,7 @@ A file with any other name, such as `image_0042.tif`, opens normally too. Its ch
 
 ## Files PixxCell can open
 
-OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI and LSM; Nikon ND2; Leica LIF; Olympus OIR; Imaris IMS; Akoya QPTIFF; DeltaVision; MRC; and ordinary pictures (PNG, JPEG, BMP, WebP). For anything else (for example Olympus VSI or OIB, or Zeiss ZVI), open the file in Fiji and save it as OME-TIFF.
+OME-TIFF, TIFF, BigTIFF and ImageJ TIFF; Zeiss CZI and LSM; Nikon ND2; Leica LIF; Olympus OIR; Imaris IMS; MetaMorph ND and STK (for example LiveSR or VisiView spinning disk); Abberior OBF (STEDYCON, Imspector); Akoya QPTIFF; DeltaVision; MRC; and ordinary pictures (PNG, JPEG, BMP, WebP). For anything else (for example Olympus VSI or OIB, or Zeiss ZVI), open the file in Fiji and save it as OME-TIFF.
 
 ## Works everywhere
 

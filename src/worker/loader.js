@@ -14,7 +14,7 @@ function seriesSummary(s) {
     name: s.name, sizeX: s.sizeX, sizeY: s.sizeY, sizeZ: s.sizeZ || 1, sizeC: s.sizeC || 1, sizeT: s.sizeT || 1,
     dtype: s.dtype, bits: s.bits || null, physical: { ...(s.physical || {}) },
     channels: (s.channels || []).map((c, i) => ({ index: i, name: c.name || '', dye: c.dye || '', color: c.color || null,
-      emission: c.emission || null, excitation: c.excitation || null, laser: c.laser || null, emissionRange: c.emissionRange || null })),
+      emission: c.emission || null, hidden: !!c.hidden, excitation: c.excitation || null, laser: c.laser || null, emissionRange: c.emissionRange || null })),
     hasHardwareChannelInfo: !!s.hasHardwareChannelInfo,
     objective: s.objective ? { ...s.objective } : null, metaSource: s.metaSource || '',
   };
@@ -153,9 +153,13 @@ self.onmessage = async (e) => {
     let r;
     if (m.type === 'open') {
       const src = new BlobSource(m.file, m.file.name);
+      // files that belong to this one (an .nd file's .STK images)
+      src.companions = (m.extras || []).map((f) => new BlobSource(f, f.name));
       const reader = await openImage(src);
       files.set(m.id, { reader, src });
-      r = { result: { format: reader.format || '', series: reader.series.map(seriesSummary) } };
+      const miss = reader.missing && reader.missing.length;
+      r = { result: { format: reader.format || '', series: reader.series.map(seriesSummary),
+        warning: miss ? `${miss} of the image files listed in ${m.file.name} were not given, so those parts show as black.` : '' } };
     } else if (m.type === 'load') r = await load(m);
     else if (m.type === 'plane') r = await plane(m);
     else if (m.type === 'close') { files.delete(m.id); r = { result: true }; }

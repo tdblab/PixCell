@@ -40,10 +40,11 @@ export function cancelLoads() {
   for (const [reqId, p] of pending) if (p.type === 'load') worker.postMessage({ type: 'cancel', target: reqId });
 }
 
-export async function openFile(file) {
+// extras: files that belong to this one (for example the .STK images listed in an .nd file)
+export async function openFile(file, extras = []) {
   const id = 'f' + (++seq);
-  const r = await call('open', { id, file });
-  return { id, name: file.name, size: file.size, format: r.format, series: r.series };
+  const r = await call('open', { id, file, extras });
+  return { id, name: file.name, size: file.size + extras.reduce((a, f) => a + f.size, 0), format: r.format, series: r.series, warning: r.warning || '' };
 }
 
 // Volume budget (voxels per channel) by detail level, adjusted for memory and graphics card
@@ -70,6 +71,7 @@ export async function loadPlane(file, si, t, z, chans, caps) {
 // ------------------------------------------------------------------ display channels
 const PALETTE = ['#3DFF7A', '#FF3DF0', '#3EE6E0', '#FFD23D', '#FF5A3D', '#5A8CFF', '#C77DFF', '#FFFFFF'];
 const NUCLEAR = /dapi|hoechst|nuc|draq|sytox|propidium|pi\b|405/i;
+const BRIGHT = /\b(dic|bf|bright[\s_-]?field|brightfield|trans(mitted)?|phase([\s_-]?contrast)?|td|t[\s_-]?pmt)\b/i;
 
 export function hexToRgb(h) { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; }
 const isGrayish = (h) => { if (!h) return true; const [r, g, b] = hexToRgb(h); return Math.max(r, g, b) - Math.min(r, g, b) < 0.12; };
@@ -101,12 +103,13 @@ export function defaultChannels(file, s, loaded) {
     let color = null;
     if (n === 3 && /bitmap|image/i.test(file.format)) color = ['#FF0000', '#00FF00', '#0000FF'][i];
     else if (NUCLEAR.test(name) || (parsed && parsed[i] && parsed[i].role === 'nuclear')) color = '#4F7BFF';
+    else if (BRIGHT.test(name)) color = '#D6D6D6';   // brightfield / DIC / phase: grey
     else if (meta.color && !isGrayish(meta.color)) color = meta.color.toUpperCase();
     else if (meta.emission) color = colorForWavelength(meta.emission);
     else if (parsed && parsed[i] && parsed[i].em) color = colorForWavelength(parsed[i].em < 10 ? parsed[i].em * 1000 : parsed[i].em);
     if (!color || used.has(color)) color = PALETTE.find((c) => !used.has(c)) || PALETTE[i % PALETTE.length];
     used.add(color);
-    const ch = { index: i, name, color, rgb: hexToRgb(color), lut: n === 1 ? 'gray' : null, visible: true, gamma: 1, opacity: 0.6,
+    const ch = { index: i, name, color, rgb: hexToRgb(color), lut: n === 1 ? 'gray' : null, visible: !meta.hidden && !(n > 1 && BRIGHT.test(name)), gamma: 1, opacity: 0.6,
       hist: L.hist, volHist: L.volHist || L.hist, rawScale: L.rawScale, rawOffset: L.rawOffset, black: 0, white: 1 };
     Object.assign(ch, autoLevels(L.hist));
     return ch;
